@@ -48,69 +48,73 @@ user sends USDC on BNB Smart Chain to their address
 
 The whole integration is three steps:
 
-1. **Get the user's addresses**: one request, the same answer every time.
+1. **Get the user's address** on the network they send from: one request, the same answer every time.
 2. **Credit the user** when the payout reaches your account on chain. That transfer, with your memo, is the signal: there is no webhook to wait for.
 3. **Show progress** in your page, if you want to: what the bridge sees at the address, then the crossing, pushed as server-sent events.
 
-### 1. Get the addresses
+### 1. Get the address
+
+One network per request: ask for the address on the network your user sends
+from. Let them pick the network first.
 
 ```shell
 curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses \
   -H 'content-type: application/json' \
-  -d '{ "chain": "wax", "to": "yourproject", "memo": "user-42" }'
+  -d '{ "chain": "wax", "to": "yourproject", "memo": "user-42", "on": "bsc" }'
 ```
 
 | Field | Description |
 | --- | --- |
 | chain | Where it is paid out: `telos`, `wax`, `xpr` or `vaulta` |
 | to | The account paid. It must exist |
+| on | The network the user sends from, by its id in `/v1/fees`: an EVM chain (`mainnet`, `bsc`, `polygon`, …), `ton`, `sui` or `solana` |
 | memo | Optional. The memo every payout carries, so one account of yours tells its users apart: put your user's id here. 1–64 characters of `A-Z a-z 0-9 . _ - :`. Another memo is another address |
 
 The answer, trimmed:
 
 ```json
 {
-  "address": "0xb4b257e395f84f586479548d624302384d65ec58",
+  "id": "0xb4b257e395f84f586479548d624302384d65ec58",
   "destination": { "chain": "wax", "to": "yourproject" },
-  "chains": [
-    { "id": "bsc", "name": "BNB Smart Chain", "chainId": 56,
-      "tokens": [ { "symbol": "USDT", "token": "0x55d3…7955", "decimals": 18,
-                    "min": "5000000000000000000", "max": "15449853123000000000000",
-                    "least": "5050505050505050506" } ] }
-  ],
-  "ton":    { "address": "UQ…", "rawAddress": "0:…", "tokens": [ … ] },
-  "near":   { "address": "<40 hex>.dep.alcorexchange.near", "ready": true, "tokens": [ … ] },
-  "sui":    { "address": "0x<64 hex>", "tokens": [ … ] },
-  "solana": { "address": "<base58>", "tokens": [ … ] },
+  "deposit": {
+    "id": "bsc", "name": "BNB Smart Chain", "chainId": 56,
+    "address": "0xb4b257e395f84f586479548d624302384d65ec58",
+    "tokens": [ { "symbol": "USDT", "token": "0x55d3…7955", "decimals": 18,
+                  "min": "5000000000000000000", "max": "15449853123000000000000",
+                  "least": "5050505050505050506" } ]
+  },
   "feeCap": "1%"
 }
 ```
 
-* `address` — the user's address on **Ethereum, BNB Smart Chain and Polygon**: one address on all three, listed in `chains`.
-* `ton.address`, `near.address`, `sui.address`, `solana.address` — their addresses on **TON, NEAR, Sui and Solana**, each its own. Show the NEAR one only while `near.ready` is true.
-* `tokens`, per network: what the address takes. Show only these. Amounts are raw units of that token (divide by `10^decimals`). **`least` is the minimum to show**: what to send so that it is forwarded now, with room for the gas. It moves with gas prices; read it again when you show the address. `max` is null where there is no limit.
+* `deposit.address` — the address to show, for network `deposit.id` only. On TON it is `UQ…` (with `rawAddress`, `0:…`), on Sui `0x` and 64 hex, on Solana base58.
+* On the EVM chains the address is the same on each, but **it is watched only on the networks you asked for it on**. Showing it for several EVM networks? Ask for each. Money sent on a network nobody asked for waits at the address until someone does.
+* `id` — the registration: ask its status and stream by it (or by `deposit.address`).
+* `deposit.tokens`: what the address takes there. Show only these. Amounts are raw units of that token (divide by `10^decimals`). **`least` is the minimum to show**: what to send so that it is forwarded now, with room for the gas. It moves with gas prices; read it again when you show the address. `max` is null where there is no limit.
+* **NEAR** addresses cost us to open, so a new one takes a captcha and is handed out on alcor.exchange only for now. Need them for your users? Ask us.
 
-**Call it whenever you show the address.** It answers the same addresses for the
-same request, so you do not have to store them, though you may.
+**Call it whenever you show the address.** It answers the same address for the
+same request, so you do not have to store it, though you may.
 
 **Keep the request, not just the address.** The address is a hash of `chain`,
-`to` and `memo`: it cannot be turned back into them. With the three you can always
-call again, get the same address, and anything sent to it is forwarded. Store
-them for every address you hand out.
+`to` and `memo`: it cannot be turned back into them. With them and `on` you can
+always call again, get the same address, and anything sent to it is forwarded.
+Store them for every address you hand out.
 
-**Limit:** 20 new addresses an hour from one client, 2000 a day in all
-(`429 RATE_LIMITED`). An address asked for before always answers. Call it from
+**Limit:** 20 new addresses (a destination on a network) an hour from one
+client, 2000 a day in all (`429 RATE_LIMITED`). An address asked for on that
+network before always answers. Call it from
 the user's browser and each user has their own allowance. If you register from
 your server for many users, ask us to raise it for your server.
 
 `400 INVALID_REQUEST` means a deposit would only come back: no such account,
-a bad memo. Show the message.
+a bad memo, a network this destination has no address on. Show the message.
 
 ### Show it to the user
 
 * The address, a copy button and a QR of the **plain** address (exchanges scan plain addresses).
-* The networks it works on, by name, and plainly: **sending on any other network (Arbitrum, Base, Tron…) may lose the money.**
-* Per network, the tokens and `least` as the minimum. Less waits at the address until more arrives.
+* The one network it is for, by name, and plainly: **sending on any other network may lose the money.**
+* The tokens and `least` as the minimum. Less waits at the address until more arrives.
 * "You can withdraw straight from an exchange to this address." Bybit refuses to send to the Solana and NEAR addresses; KuCoin and Binance send.
 * On Solana, USDC and USDT go to the address's token account. Phantom and exchanges create it themselves.
 
@@ -148,16 +152,15 @@ the browser's `EventSource` reconnects by itself.
 ```javascript
 const API = 'https://telos.alcor.exchange/api/bridge/v1'
 
-// The user's addresses
+// The user's address on the network they picked
 const a = await (await fetch(`${API}/deposit-addresses`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ chain: 'wax', to: 'yourproject', memo: 'user-42' }),
+  body: JSON.stringify({ chain: 'wax', to: 'yourproject', memo: 'user-42', on: 'bsc' }),
 })).json()
-const addresses = [a.address, a.ton?.address, a.near?.address, a.sui?.address, a.solana?.address].filter(Boolean)
 
-// Stage 1: money at the address, on any of its networks
-const atAddress = new EventSource(`${API}/deposit-addresses/${a.address}/stream`)
+// Stage 1: money at the address
+const atAddress = new EventSource(`${API}/deposit-addresses/${a.id}/stream`)
 atAddress.addEventListener('status', (e) => {
   const { pending, held } = JSON.parse(e.data)
   showWaiting(pending)            // [] when nothing waits
@@ -165,8 +168,7 @@ atAddress.addEventListener('status', (e) => {
 })
 
 // Stage 2: the crossing, from the forward to the payout
-const parties = addresses.map((p) => `party=${encodeURIComponent(p)}`).join('&')
-const crossing = new EventSource(`${API}/stream?${parties}`)
+const crossing = new EventSource(`${API}/stream?party=${encodeURIComponent(a.deposit.address)}`)
 crossing.addEventListener('snapshot', (e) => setList(JSON.parse(e.data).transfers))   // replace the list
 crossing.addEventListener('transfer', (e) => {
   const { change, transfer } = JSON.parse(e.data)
@@ -176,7 +178,7 @@ crossing.addEventListener('transfer', (e) => {
 ```
 
 **Stage 1: `status`.** Sent on opening and again each time the courier's view
-of the address changes. One stream covers all of the address's networks.
+of the address changes. One stream covers every network the address was asked for on.
 
 * `pending` — what is at the address and not forwarded yet: `[{ chainId, symbol, token, raw, since, reason?, nextTry? }]`. `raw` is in the token's units on that network; `reason` is a sentence saying why it waits (under the minimum, a failed forward retried at `nextTry`); without it, the next pass forwards it.
 * `forwards` — the last 20 forwards into the bridge, newest first: `{ chainId, tokens: [{ token, raw, fee }], tx, at }`.
@@ -196,13 +198,13 @@ opening (the newest 50). `transfer` is one change: put it in your list by its
 Each transfer has `stage` (a sentence to show as it is), `percent` (0–100),
 `etaAt` (the unix second it should be done, for a countdown), `sent` (what the
 user sent) and `amount` (what arrives, after the forward's gas). `party` takes up
-to 10 addresses, so the user's addresses on every network fit in one stream. A
+to 10 addresses: the user's addresses on several networks fit in one stream. A
 dropped connection loses nothing: the events since are sent again on reconnect.
 
 **One stream for all your users.** A backend can follow every deposit to your
 account at once: `GET /v1/stream?party=yourproject&role=recipient`. Each
 transfer's `from.address` is the deposit address it came through, so you know
-whose it is (a TON one is spelled `0x` and the 64 hex digits of `ton.rawAddress`).
+whose it is (a TON one is spelled `0x` and the 64 hex digits of `deposit.rawAddress`).
 Use it for display and alerts; credit on the transfer on your chain. To poll
 instead: `GET /v1/events?party=yourproject&change=delivered&after=<last>`.
 

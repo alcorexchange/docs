@@ -140,31 +140,32 @@ If the factory refuses a bridged deposit, it is bounced back to the sender's cha
 ### With a deposit address
 
 The simplest sign-up for a user with no wallet: your app makes the keys, the user picks a name, and you show
-them an address. The first deposit to it, on any network the answer lists and straight from an exchange too,
+them an address on the network they send from. The first deposit to it, straight from an exchange too,
 creates `<nick>.ac` on Telos and puts the rest on it. The user needs no gas and signs nothing. Telos only, for now.
 
 ```shell
 curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses \
   -H 'content-type: application/json' \
-  -d '{ "chain": "telos", "to": "ac", "leg": "vasya.ac:PUB_K1_6MRy…:PUB_WA_4d4B…" }'
+  -d '{ "chain": "telos", "to": "ac", "leg": "vasya.ac:PUB_K1_6MRy…:PUB_WA_4d4B…", "on": "bsc" }'
 ```
 
 * `leg` is the factory memo, text or 108 digits, exactly as in [Create an account](#create-an-account). It is
   hashed into the address as sent: no spaces, no trimming. The digits form is shorter and gets an address on
   more networks.
-* The answer is that of an ordinary [deposit address](/api/bridge#deposit-addresses), plus `account`, the name it
-  creates. `tokens` lists only what the factory takes, and `least` already includes the factory fee.
+* `on` is the network the user sends from, as for an ordinary [deposit address](/api/bridge#deposit-addresses).
+* The answer is that of an ordinary deposit address, plus `account`, the name it
+  creates. `deposit.tokens` lists only what the factory takes, and `least` already includes the factory fee.
 * `400 NAME_TAKEN`: the name is someone else's, ask for another. `400 INVALID_REQUEST`: the factory would refuse
   the memo. Show the message.
 * The address stays the account's. Later deposits to it reach the account whole.
 
-`GET /v1/deposit-addresses/<address>` adds `accountState`: `free` (not created yet), `created` (created, with
+`GET /v1/deposit-addresses/<id>` adds `accountState`: `free` (not created yet), `created` (created, with
 these keys) or `taken` (someone else registered the name before the deposit arrived). In that last case the
 deposit comes back to the address and waits under `held`, with `code: "NAME_TAKEN"`. Let the user choose another
 name:
 
 ```shell
-curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses/<address>/rename \
+curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses/<id>/rename \
   -H 'content-type: application/json' -d '{ "account": "petya.ac" }'
 ```
 
