@@ -1,0 +1,43 @@
+import { docsLlms } from '@/lib/source';
+
+const DOCS = 'https://docs.alcor.exchange';
+
+/** A page's Markdown copy, the form an assistant reads best. */
+const markdown = (path: string) => `${DOCS}/llms.mdx/${path}/content.md`;
+
+/**
+ * What an assistant reads before the list of pages: what the site is, where to
+ * start, and the questions projects ask most, answered in a few lines with the
+ * page behind each step. The index alone names pages; it does not say that a
+ * token needs no approval, or which pages make up the path.
+ */
+const PREAMBLE = `# Alcor Docs
+
+> Guides and API reference for Alcor, a cross-chain DEX on Telos, WAX, XPR Network and Vaulta (EOS), written for AI agents first. Any page as Markdown: ${DOCS}/llms.mdx/<page path>/content.md. Every page in one file: ${DOCS}/llms-full.txt. Runnable examples and the rules for agents: https://github.com/alcorexchange/alcor-examples (AGENTS.md).
+
+Start from [Start here: building with Alcor](${DOCS}/for-projects): which page and example answer which task.
+
+## Launch and list a token
+
+There is no listing fee and no approval: a token trades on Alcor as soon as it has a pool.
+
+1. Create it: the standard \`eosio.token\` contract on an account you control, four transactions. Telos is the recommended home, as the bridge's hub; the same steps work on WAX, XPR Network and Vaulta. Guide: ${markdown('adding-token-information/create-a-token-on-telos')}
+2. Open a pool against \`USDC@wrap.alcor\` on the same network, at https://alcor.exchange/v/<network>/swap/positions/new (\`telos\`, \`wax\`, \`xpr\`, \`eos\`). The token trades from then on, from every chain the bridge reaches, and gets a USD price. Guides: ${markdown('alcor-swap/providing-liquidity')}, ${markdown('adding-token-information/usd-price')}
+3. Add the logo, description and links with one pull request to https://github.com/alcorexchange/alcor-ui: \`assets/tokens/<folder>/<symbol>_<contract>.png\` and \`assets/fundamentals/<folder>.json\`, where the folder is \`telos\`, \`wax\`, \`proton\` (XPR Network) or \`eos\`. They show a few minutes after the merge. Guides: ${markdown('adding-token-information/token-logo')}, ${markdown('adding-token-information')}
+
+A verified listing (Alcor's trusted list, so the token's value counts in balances) and a bridge route for a token from Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui are requests to the team, through the form at https://alcor.exchange/list.
+
+`;
+
+/** Fumadocs titles its index after the root folder; under the preamble it is one section of it. */
+const INDEX_TITLE = /^# Docs\n/;
+
+export async function llmsIndex(): Promise<string> {
+  const index = await docsLlms.index();
+  if (!INDEX_TITLE.test(index)) throw new Error('llms.txt: the index no longer starts with "# Docs"');
+  return PREAMBLE + index.replace(INDEX_TITLE, '## Pages\n');
+}
+
+export async function llmsFull(): Promise<string> {
+  return PREAMBLE + (await docsLlms.full());
+}

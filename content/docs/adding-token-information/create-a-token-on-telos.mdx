@@ -78,18 +78,35 @@ cleos -u $TELOS get currency stats $ACCOUNT ABC
 cleos -u $TELOS get currency balance $ACCOUNT mytokenacct ABC
 ```
 
+## On WAX, XPR Network or Vaulta
+
+The same contract and the same steps work on every Antelope network Alcor runs on: point `cleos -u` at that network and pay for RAM in its own coin. Telos is still the best home for a new token, since it is the bridge's hub and money from other chains lands there first.
+
+| | WAX | XPR Network | Vaulta (EOS) |
+|---|---|---|---|
+| RPC | `https://wax.greymass.com` | `https://proton.greymass.com` | `https://eos.greymass.com` |
+| Chain ID | `1064487b3cd1a897ce03ae5b6a865651747e2e152090f99c1d19d44e01aea5a4` | `384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0` | `aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906` |
+| System token | `WAX@eosio.token`, 8 decimals | `XPR@eosio.token`, 4 decimals | `EOS@eosio.token`, 4 decimals |
+| 180 KB of RAM, December 2026 | about 80 WAX | about 400 XPR | about 63 EOS |
+| Network in Alcor URLs | `wax` | `xpr` | `eos` |
+
+* **RAM** on WAX and Vaulta is priced by the market, so the cost moves. XPR Network sells it at a fixed price per byte plus a fee, both in the `globalram` table of `eosio`. `cleos system buyram ... --kbytes` works on all three.
+* **Decimals** are your token's own choice, whatever the network's coin has.
+* **Listing** works the same way, with a pool on that network: `/v/<network>/swap/positions/new`.
+
 ## List it on Alcor
 
-A Telos token trades on Alcor as soon as it has a pool:
+There is no listing fee and no approval. A token trades on Alcor as soon as it has a pool:
 
 1. Open **Pool → New position** on [Alcor Exchange](https://app.alcor.exchange/v/telos/swap/positions/new) or [alcor.exchange](https://alcor.exchange/v/telos/swap/positions/new).
-2. Pick your token by its contract, pair it with `TLOS` or `USDC`, set the starting price and add liquidity.
+2. Pick your token by its contract, pair it with `USDC@wrap.alcor`, set the starting price and add liquidity.
 
-From then on anyone can swap it. A pool against `TLOS` or a stablecoin also gives the token a [USD price](/adding-token-information/usd-price). To show its logo and description, see [Token logo](/adding-token-information/token-logo) and [Adding Token Information](/adding-token-information).
+From then on anyone can swap it. `USDC@wrap.alcor` is the standard pair: it is the same token on Telos, WAX, XPR Network and Vaulta, so one USDC pool makes your token reachable from every chain the bridge connects. A pool against `TLOS` works too. Either gives the token a [USD price](/adding-token-information/usd-price). To show its logo and description, see [Token logo](/adding-token-information/token-logo) and [Adding Token Information](/adding-token-information).
 
-### A token from another network
+Two things are requests to the team, through the form at [alcor.exchange/list](https://alcor.exchange/list):
 
-A token that lives on another network reaches Alcor Exchange over the bridge, which Alcor sets up. Send its network, contract and symbol in the Alcor Telegram chat: [@alcorexchange](https://t.me/alcorexchange).
+* **Verified listing**: the token goes on Alcor's trusted list, so its dollar value counts in balances and positions. A token trades without it.
+* **Bridge route**: for a token that already lives on Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui. Alcor reviews its contract and sets up the route; a token created on an Antelope network needs none.
 
 ## For scripts and agents
 
