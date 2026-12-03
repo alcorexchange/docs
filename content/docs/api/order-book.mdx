@@ -148,8 +148,10 @@ The server confirms with `{"op": "subscribe", "channel": "market:2", "ok": true}
 that touches the channel:
 
 ```json
-{"channel": "market:2", "block": 495707171, "events": [{"type": 2, "seq": "1", "...": "..."}]}
+{"channel": "market:2", "block": 495707171, "events": [{"type": 2, "seq": "1", "trx_id": "5f3c…", "...": "..."}]}
 ```
+
+Each event carries `trx_id`, the transaction it came in: a link to the explorer needs nothing else.
 
 `{"op": "unsubscribe", "channel": "..."}` stops a channel. A malformed message gets `{"error": "bad json"}` or
 `{"error": "bad channel"}`. The server pings every 30 seconds so that proxies keep a quiet connection open.
