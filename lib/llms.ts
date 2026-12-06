@@ -29,7 +29,7 @@ A verified listing (Alcor's trusted list, so the token's value counts in balance
 
 ## Trade from code and run a bot
 
-Runnable scripts for each step are in https://github.com/alcorexchange/alcor-examples (10–16); they dry-run every transaction on a node, with no key, before anything is sent. In Claude Code: \`/plugin marketplace add alcorexchange/alcor-examples\`, then \`/plugin install alcor@alcor-examples\`.
+Runnable scripts for each step are in https://github.com/alcorexchange/alcor-examples (10–17: markets, swap, limit orders, account, live book, market maker, trade key, stops and OCO); they dry-run every transaction on a node, with no key, before anything is sent. In Claude Code: \`/plugin marketplace add alcorexchange/alcor-examples\`, then \`/plugin install alcor@alcor-examples\`.
 
 1. Swap at the best price: \`GET https://<chain>.alcor.exchange/api/v3/swapRouter/getRoute\` splits the trade across the AMM pools and the order books and answers the actions to sign. Guide: ${markdown('api/swap-route')}
 2. Orders and bots go to the order book \`book.alcor\` on Telos, WAX and XPR Network, in lots at a price per lot on a tick grid, with \`@alcorexchange/orderbook-sdk\`. Guides: ${markdown('developers-api/order-book')}, ${markdown('developers-api/order-book/sdk')}, ${markdown('developers-api/order-book/market-making')}

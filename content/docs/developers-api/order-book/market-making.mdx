@@ -11,9 +11,11 @@ A runnable minimal market maker that does everything on this page:
 
 ## A key that can only trade
 
-Sign the bot's transactions with its own permission, linked to `book.alcor`'s `placeorder`, `cancel`, `cancelall` and
-`cancelcloid` and nothing else. If the bot's server is broken into, the key can move orders around the funds already on
-the book, but it cannot deposit, withdraw or transfer a token. Deposits and withdrawals stay with the owner's wallet.
+Sign the bot's transactions with its own permission, linked to `book.alcor`'s order actions (`placeorder`, `buyquote`,
+`reduceorder`, `cancel`, `cancelcloid`, `cancelall`, `placetrigger`, `placeoco`, `canceltrig`, `cranktrig`) and never to
+`withdraw`. If the bot's server is broken into, the key can move orders around the funds already on the book, but it
+cannot deposit, withdraw or transfer a token. It can still trade them badly: keep on the book only what the bot may
+lose. Deposits and withdrawals stay with the owner's wallet.
 [`16-trade-key.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/16-trade-key.ts) makes the key
 and prints the `updateauth` and `linkauth` for the owner to sign.
 
@@ -34,7 +36,11 @@ in order, so the funds the cancels release are already available to the new orde
 - **Cancel by `cloid`.** Give each quote your own id (`cloid`, unique among your live orders in the market) and cancel
   with `cancelcloid`: you need no order id, nothing to read back after sending, and a cloid whose order has just
   filled is skipped instead of failing the batch.
-- **Start and stop with `cancelall`.** It removes up to 100 orders per call; call again while it returns 100.
+- **Start and stop with `cancelall`, if the bot owns the account.** It removes up to 100 orders per call; call again
+  while it returns 100. It removes the account's stops and take-profits in that market as well: where the owner keeps
+  their own, cancel the bot's quotes by `cloid` instead.
+- **Keep quotes off the minimum.** A partial fill that leaves less than `min_notional` cancels the rest
+  (`order_cancel`, reason `5`, dust). Quote a size well above the minimum.
 
 ## Fills
 

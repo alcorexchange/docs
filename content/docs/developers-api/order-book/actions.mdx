@@ -15,8 +15,10 @@ cleos -u https://mainnet.telos.net push action wrap.alcor transfer \
   '["alice", "book.alcor", "100.000000 USDC", ""]' -p alice
 ```
 
-Transfers from system accounts (`eosio`, `eosio.*`, including Telos EVM withdrawals sent straight to the contract)
-are not credited to anyone. Tokens that take a fee on transfer are refused.
+The sender is who gets the funds, so deposit from the trader's own account. A withdrawal from an exchange sent
+straight to `book.alcor` is credited to the exchange's account. Transfers from system accounts (`eosio`, `eosio.*`,
+including Telos EVM withdrawals sent straight to the contract) are not credited to anyone. Tokens that take a fee on
+transfer are refused.
 
 ## Withdraw
 
@@ -42,7 +44,7 @@ cleos -u https://mainnet.telos.net push transaction '{"actions":[
 
 ## Place order
 
-`placeorder(owner, market_id, side, price, qty, flags, expires_at)`
+`placeorder(owner, market_id, side, price, qty, flags, expires_at, cloid)`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -53,13 +55,14 @@ cleos -u https://mainnet.telos.net push transaction '{"actions":[
 | `qty` | `uint64` | Lots |
 | `flags` | `uint8` | At most one: `0` none, `1` post-only, `2` IOC, `4` FOK, `8` post-only-skip |
 | `expires_at` | `uint32` | Block time in seconds after which the order no longer trades; `0` never |
+| `cloid` | `uint64` | Your own ID for the order, `0` for none. See below |
 
-Buy 34 lots (0.034 BNB) at 730.0 USDC per BNB, post-only, no expiry. A lot of 0.001 BNB at 730 USDC costs 0.73 USDC,
-so the price is `730000`:
+Buy 34 lots (0.034 BNB) at 730.0 USDC per BNB, post-only, no expiry, no `cloid`. A lot of 0.001 BNB at 730 USDC costs
+0.73 USDC, so the price is `730000`:
 
 ```shell
 cleos -u https://mainnet.telos.net push action book.alcor placeorder \
-  '["alice", 2, 0, 730000, 34, 1, 0]' -p alice
+  '["alice", 2, 0, 730000, 34, 1, 0, 0]' -p alice
 ```
 
 The action returns `{order_id, filled, filled_quote, rested, truncated, work}`: the resting order's ID (`0` if nothing
@@ -76,7 +79,23 @@ order short, and work units spent.
   accept.
 - **FOK** (`4`) fills completely or fails.
 
-Only an order that can rest may carry `expires_at`, and it must be in the future.
+An order that reaches its owner's own resting order cancels that order (`order_cancel`, reason `1`) and goes on: you
+never trade with yourself. A partial fill that leaves a maker less than `min_notional` cancels its rest (reason `5`).
+
+Only an order that can rest may carry `expires_at`, and it must be in the future. An expired order stays a row in
+the table but no longer trades: the next taker to reach it removes it, anyone may cancel it (its funds go to its
+owner), and `getdepth` leaves it out. Reading the `orders` table yourself, skip rows with `expires_at` in the past.
+
+**Client order ID (`cloid`)**
+
+The `order_id` a node returns is what that node computed; the block producer may order transactions differently and
+give the order another ID. A `cloid` is yours and known before the transaction is in a block, so a bot cancels by it.
+
+- Only an order that can rest takes one: IOC and FOK with a `cloid` fail.
+- It is unique among the owner's live orders in the market, buys and sells together: a repeat fails with
+  `cloid already in use`. An expired order with the same `cloid` is removed instead. Once an order fills or is
+  cancelled its `cloid` is free again.
+- It comes back in `order_open` (field `sibling`), in `getorders` and in the order's row.
 
 ## Buy by amount
 
@@ -89,6 +108,7 @@ There is no sell by amount: sell by quantity.
 | Action | Parameters | Who |
 | --- | --- | --- |
 | `cancel` | `order_id` | The owner; anyone for an expired order (funds go to its owner) |
+| `cancelcloid` | `owner`, `market_id`, `cloids` | The owner. Cancels up to 100 orders by `cloid`, skips a `cloid` with no live order (just filled, already cancelled), so a batch never fails on one; returns how many went |
 | `reduceorder` | `order_id`, `qty_rem` | The owner. Lowers the remaining lots and keeps the place in the queue. The new remainder must be smaller and not below `min_notional` |
 | `cancelall` | `owner`, `market_id`, `limit` | The owner. Cancels up to `limit` (at most 100) orders and triggers in one market and returns how many went. If that equals `limit`, call again |
 
@@ -119,6 +139,22 @@ action, up to 16 at a time; `cranktrig(market_id, limit)`, which anyone may call
 A trigger that is already due cannot be placed. Give a stop-market a limit a few percent from its trigger price:
 with a one-tick limit it sells at any price.
 
+What else to know before relying on a trigger:
+
+- **A buy locks at its limit, a sell its base.** An OCO locks once, for its dearer leg. For `min_notional` a buy
+  counts at its limit price, a sell at its trigger price.
+- **OCO legs.** For a sell the stop is below the take (`stop_price < take_price`), for a buy above.
+- **No trades, no firing.** A trigger fires inside a trade that moves the reference past it, or on `cranktrig`.
+  On a quiet market it waits however far the AMM price has moved.
+- **Armed.** If the work budget ends while a trigger fills, the rest goes back to the head of the queue with bit
+  `128` set in `flags` (`trigger_requeued`): its price was reached, so the next trade or `cranktrig` fills it on
+  within `limit_price`, whatever the reference does meanwhile.
+- **`cancelall` takes triggers too.** It cancels the owner's orders and triggers in the market alike; to keep the
+  stops, cancel orders by `cloid`.
+
+[`17-stop-order.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/17-stop-order.ts) places
+stops, stop-limits and OCO pairs with these checks and a dry run, and cranks due triggers.
+
 ## Read-only actions
 
 `getdepth(market_id, side, limit)`, `getorders(owner, market_id, after, limit)` and
@@ -135,3 +171,13 @@ the return value is capped at 256 bytes on Telos — about 12 depth levels or 4 
 | `only a resting order can expire` | `expires_at` on an IOC or FOK order |
 | `order already expired` | `expires_at` not after the current block time |
 | `swap: received <out>, less than minimum <min_out>` | A swap got less than its `min_out` |
+| `insufficient balance` | The available balance on the book does not cover what the order or withdrawal locks |
+| `price is off the tick grid` | `price` (or `limit_price`) is not a multiple of `tick_size` |
+| `order below min notional` | The order, its remainder after `reduceorder`, or a trigger is worth less than `min_notional` |
+| `only a resting order takes a cloid` | A `cloid` on an IOC or FOK order |
+| `cloid already in use` | Another live order of the owner in that market has this `cloid` |
+| `trigger would fire immediately` | The reference price is already past `trigger_price` |
+| `triggers accept only the IOC flag` | A trigger with post-only, FOK or post-only-skip |
+| `oco stop and take are on the wrong sides` | A sell OCO with the stop above the take, or a buy OCO the other way |
+| `paused:trade`, `paused:cancel`, `paused:triggers`, `paused:deposit`, `paused:withdraw` | The contract, the market or the token is paused for that operation; retrying will not help until it is lifted |
+| `token is not listed` | A transfer to `book.alcor` of a token it does not list |
