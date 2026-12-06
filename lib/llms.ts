@@ -27,6 +27,15 @@ There is no listing fee and no approval: a token trades on Alcor as soon as it h
 
 A verified listing (Alcor's trusted list, so the token's value counts in balances) and a bridge route for a token from Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui are requests to the team, through the form at https://alcor.exchange/list.
 
+## Trade from code and run a bot
+
+Runnable scripts for each step are in https://github.com/alcorexchange/alcor-examples (10–16); they dry-run every transaction on a node, with no key, before anything is sent. In Claude Code: \`/plugin marketplace add alcorexchange/alcor-examples\`, then \`/plugin install alcor@alcor-examples\`.
+
+1. Swap at the best price: \`GET https://<chain>.alcor.exchange/api/v3/swapRouter/getRoute\` splits the trade across the AMM pools and the order books and answers the actions to sign. Guide: ${markdown('api/swap-route')}
+2. Orders and bots go to the order book \`book.alcor\` on Telos, WAX and XPR Network, in lots at a price per lot on a tick grid, with \`@alcorexchange/orderbook-sdk\`. Guides: ${markdown('developers-api/order-book')}, ${markdown('developers-api/order-book/sdk')}, ${markdown('developers-api/order-book/market-making')}
+3. Market data and a live book: \`https://api.alcor.exchange/<chain>/book\` (markets, depth, trades, accounts, WebSocket). Guide: ${markdown('api/order-book')}
+4. A bot signs with a key that can only place and cancel orders: a \`trade\` permission linked to those actions, never the owner or active key. On Telos and WAX Alcor can pay the CPU: ${markdown('api/cpu-payer')}
+
 `;
 
 /** Fumadocs titles its index after the root folder; under the preamble it is one section of it. */

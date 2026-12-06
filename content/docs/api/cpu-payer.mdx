@@ -1,24 +1,31 @@
 ---
-title: "CPU Payer (WAX only)"
-description: "Free CPU for transactions with Alcor contracts on WAX."
+title: "CPU Payer"
+description: "Free CPU for transactions with Alcor contracts on Telos and WAX."
 ---
 
-On WAX, Alcor pays the CPU of transactions that interact with its contracts. The transaction starts with a
-`liquid.alcor::noop` action authorized by `liquid.alcor@bw`; with `ONLY_BILL_FIRST_AUTHORIZER`, the chain bills the CPU
-to that first authorizer instead of the user. The service only cosigns: the user still signs the transaction, and the
+On Telos and WAX, Alcor pays the CPU of transactions that interact with its contracts. The transaction starts with the
+payer's `noop` action authorized by its `bw` permission; with `ONLY_BILL_FIRST_AUTHORIZER`, the chain bills the CPU to
+that first authorizer instead of the user. The service only cosigns: the user still signs the transaction, and the
 client pushes it.
+
+| Network | Endpoints | First action |
+| --- | --- | --- |
+| Telos | `https://telos.alcor.exchange/api/v2/cpu/` | `cpu.alcor::noop`, authorized by `cpu.alcor@bw` |
+| WAX | `https://wax.alcor.exchange/api/v2/cpu/` | `liquid.alcor::noop`, authorized by `liquid.alcor@bw` |
 
 <Callout type="info">
 
-The service runs on WAX only. Both endpoints take `POST` and allow any origin.
+Both endpoints take `POST` and allow any origin. A bot that sends with a key: `send` in
+[`src/trade.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/src/trade.ts) of alcor-examples builds the
+transaction, signs it, asks for the cosignature and pushes it (`--payer` on the trading scripts).
 
 </Callout>
 
 ## How it works
 
 1. Call [Status](#status) to see whether the service is signing.
-2. Build the transaction with `liquid.alcor::noop` as the first action, authorized by `liquid.alcor@bw`, followed by the
-   user's actions.
+2. Build the transaction with the payer's `noop` as the first action, authorized by its `bw` permission, followed by
+   the user's actions.
 3. The user signs the transaction.
 4. Send the serialized transaction to [Cosign](#cosign). The service checks it and returns its signature.
 5. Push the transaction with both signatures. The CPU is billed to `liquid.alcor`.
@@ -27,7 +34,7 @@ The service runs on WAX only. Both endpoints take `POST` and allow any origin.
 
 Whether the service is up and signing, and how much of its CPU is used.
 
-`POST https://wax.alcor.exchange/api/v2/cpu/status`
+`POST https://<telos|wax>.alcor.exchange/api/v2/cpu/status`
 
 **Example**
 
@@ -65,9 +72,9 @@ curl -X POST https://wax.alcor.exchange/api/v2/cpu/status
 
 ## Cosign
 
-Checks a transaction and signs it as `liquid.alcor@bw`.
+Checks a transaction and signs it as the payer's `bw` permission.
 
-`POST https://wax.alcor.exchange/api/v2/cpu/cosign`
+`POST https://<telos|wax>.alcor.exchange/api/v2/cpu/cosign`
 
 **Request body**
 
@@ -93,14 +100,25 @@ Answers HTTP 201:
 
 **Checks**
 
-* The first action is `liquid.alcor::noop`, authorized by `liquid.alcor@bw`.
-* Every other action is either an action of an allowed contract, or a `transfer` to one:
-  `alcordexmain` (spot DEX), `swap.alcor` (AMM), `otc.alcor` and `alcorotcswap` (OTC), `liquid.alcor`.
+* The first action is the payer's `noop`, authorized by its `bw` permission, and no other action is authorized by
+  the payer.
+* Every other action is an action of an allowed contract, an allowed single action, or a `transfer` the network
+  allows:
+
+| Network | Allowed contracts | Allowed actions | Transfers |
+| --- | --- | --- | --- |
+| WAX | `book.alcor` (order book), `swap.alcor` (AMM), `alcordexmain` (old order book), `otc.alcor`, `alcorotcswap` (OTC), `liquid.alcor`, `bridge.alcor`, `tls.lc.alcor` | `eosio::buyram`, `buyrambytes`, `delegatebw`, `updateauth`, `eosio.token::open` | to an allowed contract |
+| Telos | `book.alcor`, `swap.alcor`, `eostokensdex`, `alcorotcswap`, `bridge.alcor`, `wrap.alcor`, `hop.alcor`, `route.alcor`, the bridge's light clients | the same | any |
+
 * The user is the first authorizer of the second action. Rate limits count per user account and per IP.
+
+On WAX, `open` is allowed on `eosio.token` only: drop the `open` of a `wrap.alcor` token row the account already
+has (the swap route and the SDK add one before an order book payout), or the cosign is refused.
 
 A transaction that fails a check, or goes over a limit, answers HTTP 400 with `{"error": "<message>"}`, for example:
 
 * `First action must be noop from payer`
+* `Only the noop may be authorized by <payer>`
 * `Contract <account> is not allowed`
 * `Transfer recipient <account> is not allowed`
 * `Hourly IP limit exceeded`

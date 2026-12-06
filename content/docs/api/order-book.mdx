@@ -3,14 +3,22 @@ title: "Order book"
 description: "Indexer API for the book.alcor order book: markets, depth, trades, candles, events, accounts and a WebSocket stream."
 ---
 
-The order book indexer reads `book.alcor` from irreversible blocks and serves it over HTTP and WebSocket. Each
-network has its own host:
+The order book indexer reads `book.alcor` and serves it over HTTP and WebSocket, from the same host as the rest of the
+[Alcor API](/api):
 
 | Network | Base URL | WebSocket |
 | --- | --- | --- |
-| Telos | `https://telos.alcor.exchange/api/v2/orderbook` | `wss://telos.alcor.exchange/api/v2/orderbook/ws` |
-| WAX | `https://wax.alcor.exchange/api/v2/orderbook` | `wss://wax.alcor.exchange/api/v2/orderbook/ws` |
-| XPR Network | `https://proton.alcor.exchange/api/v2/orderbook` | `wss://proton.alcor.exchange/api/v2/orderbook/ws` |
+| Telos | `https://api.alcor.exchange/telos/book` | `wss://api.alcor.exchange/telos/book/ws` |
+| WAX | `https://api.alcor.exchange/wax/book` | `wss://api.alcor.exchange/wax/book/ws` |
+| XPR Network | `https://api.alcor.exchange/xpr/book` | `wss://api.alcor.exchange/xpr/book/ws` |
+
+The older addresses on each chain's host, `https://<telos|wax|proton>.alcor.exchange/api/v2/orderbook`, answer the
+same.
+
+It follows the head of the chain: a block's events arrive as it is produced, before it is irreversible. If a fork
+replaces blocks, the WebSocket sends `{"op": "resync", "block": <n>}` and closes with code 4000; reconnect and load
+the snapshot again (see [WebSocket](#websocket)). For money, wait for the block to be irreversible (`lib` in
+[Status](#status)).
 
 Examples use Telos; change the host for another network. The API is public and read-only and allows any origin. 64-bit numbers are strings in JSON. Prices are minimal quote units per
 lot and quantities are lots, as in the contract — see [Units](/developers-api/order-book#units).
@@ -130,7 +138,7 @@ All take `limit` (1–1000, default 100) and `before` for paging: an order or tr
 
 ## WebSocket
 
-`wss://<network>.alcor.exchange/api/v2/orderbook/ws` — see the table at the top.
+`wss://api.alcor.exchange/<network>/book/ws` — see the table at the top.
 
 Subscribe to one or more channels:
 
@@ -157,4 +165,5 @@ Each event carries `trx_id`, the transaction it came in: a link to the explorer 
 `{"error": "bad channel"}`. The server pings every 30 seconds so that proxies keep a quiet connection open.
 
 To keep a local book: subscribe first, then load `GET /markets/:id/book` and apply the events with a `seq` above the
-snapshot's. If a `seq` is missing, load the snapshot again. After a reconnect, subscribe again and reload the snapshot.
+snapshot's. If a `seq` is missing, load the snapshot again. After a reconnect or a `resync`, subscribe again and
+reload the snapshot. A runnable version: [`14-watch-book.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/14-watch-book.ts).

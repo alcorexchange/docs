@@ -171,9 +171,18 @@ curl "https://wax.alcor.exchange/api/v3/swapRouter/getRoute?tradeType=exactIn&in
 | transfers | array | What to send, in order: `tokenContract`, `to`, `quantity`, `memo` |
 | actions | array | Only with `account`: the transfers as actions, ready to sign |
 
-Sign `actions` as they are, in order, in one transaction. An AMM leg is a transfer to `swap.alcor`. An order book leg is
-a transfer to the DEX contract with the memo `<minimum> SYM@contract|min`: a market order that reverts the whole
-transaction if it pays less than the minimum.
+Sign `actions` as they are, in order, in one transaction. Each hop's `venue` says where it trades:
+
+* `amm`: a pool of `swap.alcor`. The leg is a transfer to `swap.alcor` with a `swapexactin#…` memo.
+* `orderbook` on `book.alcor` (Telos, WAX, XPR): a transfer with the memo `swap#<market>#<min_out>`, the
+  [swap by transfer](/developers-api/order-book/swap). The actions put the output token's `open` for your account
+  before it, at your RAM, since the contract pays out only to an existing row; it does nothing if you have the row.
+* `orderbook` on the old order book (`alcordexmain` on WAX, `eostokensdex` on Telos and Vaulta, `alcor` on XPR): a
+  transfer with the memo `<minimum> SYM@contract|min`.
+* `convert` (Vaulta): `core.vaulta` swaps A and EOS one for one.
+
+Every leg reverts the whole transaction if it pays less than its minimum. A runnable version that shows the route,
+dry-runs it and sends it: [`11-swap.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/11-swap.ts).
 
 Errors are JSON, `{"error": "<message>"}`: HTTP 400 for a bad parameter (`Invalid tradeType`, `Unknown token`,
 `Invalid amount`, `Invalid slippage`, `Invalid maxHops`, `Invalid orderbook`, `Input and output are the same token`),

@@ -15,9 +15,9 @@ ESM only: Node 20.10+ or a modern bundler. Every 64-bit value is a `bigint`.
 
 <Callout type="info">
 
-The published 0.1.0 predates the swap and post-only-skip: `actions.swap`, `quoteSwap` and `OrderFlag.POST_ONLY_SKIP`
-come with the next release. Until then, build the [swap transfer](/developers-api/order-book/swap) yourself and pass
-flag `8` as a number.
+Runnable scripts built on it, each dry-running its transaction before anything is sent: a limit order, balances and
+cancels, a live book, a market maker and a trade-only key, in
+[alcor-examples](https://github.com/alcorexchange/alcor-examples) (10–16).
 
 </Callout>
 
@@ -57,8 +57,12 @@ Parsing is exact: a value off the token precision, the lot size or the tick grid
 `OrderbookActions` builds action JSON for any wallet (wharfkit Session, Anchor) or a key:
 
 - `deposit`, `withdraw` — `withdraw` returns two actions, the recipient's token `open` and the withdrawal;
-- `placeOrder` with `OrderFlag.POST_ONLY`, `IOC` or `FOK` and an optional `expiresAt` (seconds);
-- `buyQuote`, `cancel`, `reduceOrder`, `cancelAll`;
+- `placeOrder` with `OrderFlag.POST_ONLY`, `IOC`, `FOK` or `POST_ONLY_SKIP`, an optional `expiresAt` (seconds) and
+  an optional `cloid`: your own id for a resting order, unique among your live orders in the market;
+- `buyQuote`, `cancel`, `reduceOrder`, `cancelAll`, and `cancelCloid`, which cancels by cloid and skips a cloid with
+  no live order, so a batch survives a quote that has just filled;
+- `swap`: the [swap transfer](/developers-api/order-book/swap) with the `open` of the recipient's row, and `quoteSwap`
+  to choose `min_out`;
 - `placeTrigger`, `placeOco`, `cancelTrigger`, `crank`.
 
 ## Reads
@@ -80,8 +84,8 @@ events come over the WebSocket; `toOrder` and `toEvent` turn their JSON into SDK
 ```ts
 import { BookState, Side, toEvent, toOrder } from '@alcorexchange/orderbook-sdk';
 
-const api = 'https://telos.alcor.exchange/api/v2/orderbook';
-const ws = new WebSocket('wss://telos.alcor.exchange/api/v2/orderbook/ws');
+const api = 'https://api.alcor.exchange/telos/book';
+const ws = new WebSocket('wss://api.alcor.exchange/telos/book/ws');
 let book: BookState | undefined;
 
 ws.onopen = async () => {
@@ -96,7 +100,9 @@ ws.onmessage = (msg) => {
 };
 ```
 
-Events at or below the snapshot's `seq` are skipped, so subscribing before the snapshot loses nothing.
+Events at or below the snapshot's `seq` are skipped, so subscribing before the snapshot loses nothing. The indexer
+follows the head of the chain: on a fork it sends `{"op": "resync"}` and closes the socket, and the new branch reuses
+the same `seq` numbers, so after a resync, as after any reconnect, take a new snapshot.
 
 ## Contract math
 

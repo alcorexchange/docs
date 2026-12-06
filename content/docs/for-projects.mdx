@@ -22,14 +22,19 @@ users' money safe.
 | Know who controls an account: sign-in to your backend, allowlists, linking profiles | Sign-In with Antelope | [Prove an account](/alcor-signer/prove-account) | [`09-verify-proof.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/09-verify-proof.ts), [`contract/msgproof.cpp`](https://github.com/alcorexchange/alcor-examples/blob/main/contract/msgproof.cpp) |
 | Launch a token and list it on Alcor: no fee, no approval | A standard token contract, a pool against USDC, a logo by pull request | [Create a token](/adding-token-information/create-a-token-on-telos), [Token logo](/adding-token-information/token-logo) | |
 | Put a swap on your site | The swap widget | [Swap Widget](/swap-widget) | |
-| Trade or make markets from code | The order book `book.alcor` | [Order book](/developers-api/order-book), [SDK](/developers-api/order-book/sdk), [Market making](/developers-api/order-book/market-making) | |
+| Swap from code at the best price | The swap route: AMM pools and order books together, actions ready to sign | [Swap route](/api/swap-route) | [`11-swap.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/11-swap.ts) |
+| Place, cancel and watch orders from code | The order book `book.alcor` and its SDK | [Order book](/developers-api/order-book), [SDK](/developers-api/order-book/sdk), [Order book API](/api/order-book) | [`10-markets.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/10-markets.ts), [`12-limit-order.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/12-limit-order.ts), [`13-account.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/13-account.ts), [`14-watch-book.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/14-watch-book.ts) |
+| Run a trading or market-making bot | Quotes on `book.alcor`, signed by a key that can only trade | [Market making](/developers-api/order-book/market-making) | [`15-market-maker.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/15-market-maker.ts), [`16-trade-key.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/16-trade-key.ts) |
 | Prices, pools, markets, account history, live streams | The public API | [API Reference](/api) | |
-| Free CPU for transactions with Alcor contracts on WAX | The CPU payer | [CPU Payer](/api/cpu-payer) | |
+| Free CPU for transactions with Alcor contracts on Telos and WAX | The CPU payer | [CPU Payer](/api/cpu-payer) | |
 
 ## For AI agents
 
 - Start from [alcor-examples](https://github.com/alcorexchange/alcor-examples): small runnable scripts, one per task,
-  and [AGENTS.md](https://github.com/alcorexchange/alcor-examples/blob/main/AGENTS.md) with the rules.
+  and [AGENTS.md](https://github.com/alcorexchange/alcor-examples/blob/main/AGENTS.md) with the rules. The trading
+  scripts dry-run every transaction on a node, with no key, before anything is sent.
+- In Claude Code, install them as a skill: `/plugin marketplace add alcorexchange/alcor-examples`, then
+  `/plugin install alcor@alcor-examples`.
 - The whole site as text for a model: [llms.txt](/llms.txt) (an index) and [llms-full.txt](/llms-full.txt)
   (every page).
 - Wallet and sign-in: [Alcor Signer for AI agents](/alcor-signer/for-agents).
