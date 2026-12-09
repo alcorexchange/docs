@@ -15,6 +15,7 @@ it was made for, and the chain checks that site inside every signature.
 
 <Cards>
   <Card title="WharfKit plugin" href="/alcor-signer/wharfkit-plugin" description="Connect your dApp: sign-in, transactions, errors, local development." />
+  <Card title="New accounts" href="/alcor-signer/new-accounts" description="A new user with no account: your dApp opens it with keys from the Signer and Alcor's account factory." />
   <Card title="Prove an account" href="/alcor-signer/prove-account" description="Sign-In with Antelope: the person signs a message, you verify it on your server or in a contract." />
   <Card title="For AI agents" href="/alcor-signer/for-agents" description="What to use for which request, and the rules that keep the person's account safe." />
 </Cards>
@@ -24,6 +25,7 @@ it was made for, and the chain checks that site inside every signature.
 | | |
 | --- | --- |
 | **Sign in** | The person picks one of their accounts in the Signer window. You get the account and its permission. |
+| **Keys for a new account** | For a new user, the Signer makes a passkey, shows its 24 words and gives you the public keys. Your dApp opens the account with them, through Alcor's [account factory](/alcor-signer/new-accounts), when it chooses. |
 | **Sign transactions** | You send actions; the Signer builds the transaction from its own nodes, shows it in plain words, and returns it signed. Every transaction opens the window and takes a click. |
 | **Prove an account** | The person signs a message with your statement (Sign-In with Antelope). Verify it on your server or in a contract to know who controls the account. |
 | **Networks** | Telos, WAX, XPR Network, Vaulta. |
@@ -33,6 +35,8 @@ What a dApp does **not** get, by design:
 - **No signing of raw bytes or digests.** A signed digest can be a transaction. Use [proofs](/alcor-signer/prove-account) instead.
 - **No permission changes.** `updateauth`, `deleteauth`, `linkauth`, `unlinkauth`, `canceldelay`, `setcode`, `setabi`
   and every `eosio.msig` action are refused for any app. The person changes their keys inside the Signer only.
+- **No accounts opened for you.** The Signer signs; your dApp onboards its new users and opens their accounts
+  ([New accounts](/alcor-signer/new-accounts)).
 - **No Auto sign and no iframe.** Signing without a window is for Alcor's own trading app. A partner's site is
   never framed and always gets the window.
 - **No resources.** Your dApp pays its own CPU and NET.
@@ -69,5 +73,5 @@ A local Signer for development answers `https://localhost:4000` without listing:
 
 - [Alcor Signer](https://sign.alcor.exchange) and its [llms.txt](https://sign.alcor.exchange/llms.txt)
 - [WharfKit plugin on npm](https://www.npmjs.com/package/@alcorexchange/wallet-plugin-alcor-signer) and its [source](https://github.com/alcorexchange/wallet-plugin-alcor-signer)
-- [alcor-examples](https://github.com/alcorexchange/alcor-examples): proof verification on a backend and in a contract
+- [alcor-examples](https://github.com/alcorexchange/alcor-examples): opening an account for a user, proof verification on a backend and in a contract
 - [Alcor in Telegram](https://t.me/alcorexchange): listing, questions

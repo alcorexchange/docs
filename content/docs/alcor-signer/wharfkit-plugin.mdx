@@ -20,7 +20,8 @@ Your site must be on the Signer's list first. Write to the Alcor team in Telegra
 npm install @wharfkit/session @wharfkit/web-renderer @alcorexchange/wallet-plugin-alcor-signer
 ```
 
-Version 0.2.0 or later has [`proveAccount`](/alcor-signer/prove-account).
+Version 0.2.0 or later has [`proveAccount`](/alcor-signer/prove-account), 0.3.0 or later
+[`createAccountKeys`](/alcor-signer/new-accounts).
 
 ## Set up Session Kit
 
@@ -61,7 +62,8 @@ session.permission  // 'active'
 
 The Signer window opens; the person unlocks with their passkey and picks one of their accounts on that network
 (one passkey can hold several). The plugin then looks up which permission of that account holds the passkey and
-prefers `active`. A person with no account on the network is told so in the window, and `login` fails.
+prefers `active`. A person with no account on the network is told so in the window, and `login` fails: open one
+for them first, see [New accounts](/alcor-signer/new-accounts).
 
 Session Kit restores the session after a reload as usual; the plugin keeps only the passkey's public key.
 
@@ -152,6 +154,7 @@ on the real networks, with real accounts.
 - [ ] Your production and staging origins are listed (Telegram, [t.me/alcorexchange](https://t.me/alcorexchange)).
 - [ ] `allowModify` is on.
 - [ ] No context-free actions, extensions or `delay_sec`.
-- [ ] `login`, `transact` and `proveAccount` start from a click.
+- [ ] New users get an account from your dApp ([New accounts](/alcor-signer/new-accounts)), when it is needed.
+- [ ] `login`, `transact`, `proveAccount` and `createAccountKeys` start from a click.
 - [ ] `SignerRejected` is handled as a cancel, not as a failure.
 - [ ] Your dApp pays its own CPU and NET.

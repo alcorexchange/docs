@@ -1,0 +1,113 @@
+---
+title: "New accounts"
+description: "A new user with no account: your dApp opens it, when it chooses, with public keys from Alcor Signer and Alcor's account factory. The Signer only signs."
+---
+
+Alcor Signer is where your users **sign**. It does not open accounts for other sites: a new user on your dApp is
+yours to onboard. Your dApp decides **when** an account is needed and **who pays** for it, opens it, and then
+signs the person in with the Signer as usual.
+
+The Signer gives you the keys. The account factory turns them into an account with one transfer.
+
+## When to open it
+
+Let people look around first. Ask for an account at the first step that needs one (the first claim, the first
+purchase, saving progress, a "Create account" button), not on the first visit. That is the moment the person
+understands why they are making a passkey.
+
+## The flow
+
+1. **Get the keys** from the Signer window, from a click: `createAccountKeys`.
+2. **Pick a name** with the person and check it is free (`get_account` must fail).
+3. **Open the account** with the factory: your dApp pays, or the person pays.
+4. **Sign in** with `sessionKit.login()`: the Signer finds the new account by its passkey.
+
+### 1. Get the keys
+
+Plugin version 0.3.0 or later. No session is needed: call it on the plugin instance.
+
+```ts
+import { SessionKit } from '@wharfkit/session'
+import { WebRenderer } from '@wharfkit/web-renderer'
+import { WalletPluginAlcorSigner } from '@alcorexchange/wallet-plugin-alcor-signer'
+
+const WAX = '1064487b3cd1a897ce03ae5b6a865651747e2e152090f99c1d19d44e01aea5a4'
+const ui = new WebRenderer()
+const signer = new WalletPluginAlcorSigner()
+const sessionKit = new SessionKit({
+  appName: 'yourgame',
+  chains: [{ id: WAX, url: 'https://wax.greymass.com' }],
+  ui,
+  walletPlugins: [signer],
+})
+
+// From a click.
+const keys = await signer.createAccountKeys({ chain: WAX, account: 'player1.al' }, ui)
+
+if (keys.account !== null) {
+  // The person already has an account and picked it in the window: sign them in.
+  await sessionKit.login({ walletPlugin: 'alcor-signer' })
+} else {
+  // keys.owner  — PUB_K1_…, from the passkey's 24 words
+  // keys.active — PUB_WA_…, the passkey itself
+  await openAccount('player1.al', keys.owner, keys.active) // your code: step 3
+}
+```
+
+In the window the person makes a passkey, or uses one they already have, and sees their 24 recovery words.
+Only public keys come back. Nothing is signed and nothing is created there; `account` is only the window's title.
+`SignerRejected` means the person closed the window: treat it as a cancel.
+
+### 2. Pick a name
+
+The factory gives names with its suffix: `<nick>.al` on WAX and `<nick>.ac` on Telos (nick 1–9 characters of
+`a-z` and `1-5`), plain 4–12 character names on XPR. Check the name before you open it:
+
+```bash
+curl -s https://wax.greymass.com/v1/chain/get_account -d '{"account_name":"player1.al"}'
+# an error means the name is free
+```
+
+### 3. Open the account
+
+One transfer to the factory, with the memo `<account>:<owner>:<active>`:
+
+```text
+from:     the payer
+to:       al                       (WAX; ac on Telos, ac.alcor on XPR)
+quantity: at least the fee         (2.00000000 WAX on 2026-11-20; read it from the factory's `fees` table)
+memo:     player1.al:PUB_K1_…:PUB_WA_…
+```
+
+The factory creates the account in the same transaction (RAM and CPU/NET included) and puts on it whatever was
+sent above the fee. Who pays:
+
+- **Your dApp.** Your backend sends the transfer from your account. [`18-open-account.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/examples/18-open-account.ts)
+  in alcor-examples reads the fee, checks the name and the keys, dry-runs the transfer and sends it on `--send`.
+  Your backend takes only public keys from the browser, never private ones. Limit how many accounts one person,
+  device or IP can have opened at your expense.
+- **The person**, from a wallet or account they have elsewhere: show them the factory, the amount and the memo.
+- **The person, from another chain or an exchange, on Telos:** a [deposit address](/developers-api/account-factory#with-a-deposit-address)
+  with `leg` = the memo above opens `<nick>.ac` from their first deposit. They need no gas and sign nothing. Telos only
+  for now.
+
+Fees, every refusal and the digits-only memo: [Account factory](/developers-api/account-factory).
+Any other way to open an account with these keys works too; the factory is the shortest.
+
+### 4. Sign in
+
+```ts
+const { session } = await sessionKit.login({ walletPlugin: 'alcor-signer' })
+```
+
+The account appears a block or two after the transfer. From here on it is an ordinary Signer account: see
+[Send a transaction](/alcor-signer/wharfkit-plugin#send-a-transaction).
+
+## Rules
+
+- **The keys are the person's.** Use only the public keys the Signer gave you. Never generate a player's keys
+  on your server, never ask for a private key or the 24 words.
+- **Use both keys as given.** `owner` from the 24 words is how the person gets the account back if the passkey is
+  lost. An account opened with your own key in either place is not theirs.
+- **The person chooses the name and confirms the payment** when they pay. When you pay, nothing moves from them.
+- **No account on first visit.** Ask when it is needed, say what it is for, and let them leave without one.

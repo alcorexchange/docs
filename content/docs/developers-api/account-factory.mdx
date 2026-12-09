@@ -178,6 +178,12 @@ public keys. Anyone who has seen a private key owns the account.
 
 </Callout>
 
+### With Alcor Signer
+
+A dApp whose users sign with [Alcor Signer](/alcor-signer) gets their keys from the Signer window, with
+`createAccountKeys` in the WharfKit plugin: `owner` (`PUB_K1_…`, from the passkey's 24 words) and `active` (the
+passkey, `PUB_WA_…`). Put them in the memo as they are. The whole flow: [New accounts](/alcor-signer/new-accounts).
+
 ## Refusals
 
 Every check fails the whole transfer: the tokens never leave the sender.
