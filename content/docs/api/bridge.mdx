@@ -12,7 +12,7 @@ There are five ways to bring it into your project:
 | Way | Best when | Your code |
 | --- | --- | --- |
 | **[Deposit addresses](#deposit-addresses)** | Your users fund an account or [pay you](#payments-and-processing) from other chains, often straight from an exchange | One API call per user or order |
-| **[Deposit link](#deposit-link)** | You send users to the Alcor bridge page with the transfer filled in | None |
+| **[Deposit link](#deposit-link)** | You send users to Alcor with the transfer filled in | None |
 | **[Deposit widget](#deposit-widget)** | The bridge opens over your own page | A script tag |
 | **[Bridge API](#bridge-api)** | You show routes, limits and transfer status yourself | HTTP reads |
 | **[Bridge contracts](#bridge-contracts)** | A bot, wallet or exchange signs the transactions itself | Contract calls |
@@ -274,8 +274,10 @@ are `GET /v1/stream` and `GET /v1/events` there.
 https://alcor.exchange/v/wax/bridge?from=ethereum&to=wax&recipient=alice.wam&token=USDC&amount=50&partner=mygame&return_url=https://mygame.io/play
 ```
 
-A plain URL to the bridge page with the transfer already filled in. No code is
-needed on your side.
+A plain URL with the transfer already filled in. With a `recipient` it opens the
+deposit widget on a page of its own (`/embed/bridge`); without one, the Deposit or
+Withdraw window on Alcor, or the cross-chain swap when neither end is the network
+in the path. No code is needed on your side.
 
 | Parameter | Example | Description |
 | --- | --- | --- |
