@@ -1,0 +1,201 @@
+---
+title: "How to open a spot market on Alcor"
+description: "Open an order book market for any token against USDT or USDC on Telos, WAX or XPR Network: one transaction, a 20 USDT or USDC fee, no approval. How to choose the lot and the price step without breaking the market."
+---
+
+**Anyone can open a spot market (an order book) for a token on Alcor.** It takes one transaction and a fee of
+**20 USDT or 20 USDC**, and nobody has to approve it. The market trades with limit orders, stop orders and swaps
+from the moment the transaction is in a block.
+
+Spot markets anyone can open work today on **Telos, WAX and XPR Network**, against `USDT@wrap.alcor` or
+`USDC@wrap.alcor`. Vaulta has an order book with markets Alcor opened, but users can't open new ones there yet.
+
+## Pool or spot market?
+
+Either one lists a token on Alcor, and you can have both. Alcor's swap routes through pools and order books by
+itself.
+
+| | Pool (AMM) | Spot market (order book) |
+| --- | --- | --- |
+| What it is | Liquidity in a price range; the pool trades against anyone | Limit orders that buyers and sellers place; stop orders |
+| Cost to open | Free; you put in the liquidity | 20 USDT or USDC, not refunded |
+| Price at the start | You set it with the first position | No price until the first orders |
+| Trades the moment it opens | Yes, against your liquidity | When someone places orders: you, a market maker, traders |
+| Guide | [How to list a token](/list-a-token) | This page |
+
+A spot market with no orders is an empty book. Plan who places the first orders.
+
+## Before you start
+
+You need:
+
+* the token on its contract, with its exact **symbol and number of decimals**: the supply on the token contract
+  shows them, e.g. `1000000.0000 ABC` means 4 decimals;
+* an account on the same network holding **20 USDT or 20 USDC** of `wrap.alcor` (the bridge delivers them);
+* the token's current price in dollars, to choose the lot and the price step.
+
+You do not need RAM for the market itself: the contract pays for the market's rows. Every order you leave in the
+book takes about 500 bytes of your own RAM. The Alcor app buys RAM inside your transaction when you are short.
+
+## 1. Choose the quote
+
+The quote is what your token is priced in. Each network accepts these, each with 6 decimals:
+
+| Network | `quote_id` of USDC | `quote_id` of USDT | Fee | Smallest order |
+| --- | --- | --- | --- | --- |
+| Telos | `1` | `2` | 20 | 1 USDC or USDT |
+| WAX | `4` | `2` | 20 | 1 USDC or USDT |
+| XPR Network | `3` | `4` | 20 | 1 USDC or USDT |
+
+The live list is the `quotes` table of `book.alcor` (`token_id`, `listing_fee` and `min_notional` in minimal units),
+and its token ids are in the `tokens` table. A pair has one market: if `ABC/USDT` exists, `ABC/USDC` is still free.
+
+## 2. Choose the lot and the price step: check twice
+
+The market's two numbers are permanent for you: **only Alcor can change them later, and the lot can only be made
+smaller.** A wrong lot makes the market untradeable and keeps the pair taken. Both numbers are in **minimal units**,
+integers, never in tokens or dollars.
+
+* **`lot_size`** is how many minimal units of your token one lot is. Orders trade whole lots only.
+* **`tick_size`** is the price step, in minimal units of the quote per lot. Use **`1`**.
+
+The price in the book is the price of **one lot** in minimal units of the quote. One tick of `1` moves it by
+`1 / price of a lot`. Aim for a lot worth **$0.01 to $0.02**: then a lot costs 10,000 to 20,000 units of a
+6-decimal quote, and a tick of `1` is a step of 0.5 to 1 basis point (0.005 to 0.01%).
+
+**The recipe:**
+
+1. Lot in tokens = 0.015 ÷ token price in dollars. Round it to 1, 2 or 5 times a power of ten.
+2. `lot_size` = lot in tokens × 10^decimals. It must be a whole number; if it isn't, take a bigger lot.
+3. `tick_size` = `1`.
+4. **Check:** price of a lot = token price × lot in tokens × 1,000,000. It should be about 10,000 to 20,000.
+   The step is 1 ÷ that number.
+
+**Examples (quote USDT or USDC, 6 decimals):**
+
+| Token price | Decimals | Lot | `lot_size` | Lot worth | Price of a lot | `tick_size` | Step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| $0.011 | 4 | 1 token | `10000` | $0.011 | 11,000 | `1` | 0.9 bp |
+| $0.05 | 4 | 0.2 token | `2000` | $0.01 | 10,000 | `1` | 1 bp |
+| $0.0001 | 4 | 100 tokens | `1000000` | $0.01 | 10,000 | `1` | 1 bp |
+| $0.0000015 | 8 | 10,000 tokens | `1000000000000` | $0.015 | 15,000 | `1` | 0.7 bp |
+| $1,450 | 8 | 0.00001 token | `1000` | $0.0145 | 14,500 | `1` | 0.7 bp |
+
+**Mistakes that break a market:**
+
+| Mistake | What happens |
+| --- | --- |
+| `lot_size: 1` meant as "one token" (4 decimals) | A lot is 0.0001 token. At $0.05 it is worth 5 units, and one tick moves the price by 20%. Nobody can trade near the real price |
+| `lot_size` far too small in general | The price of a lot is a few units, so the price steps are huge. Alcor can't make a lot bigger: the market has to be closed |
+| `tick_size` in dollars or tokens, e.g. `100` for "0.0001" | With a lot worth 10,000 units, a tick of 100 is a 1% step |
+| A lot worth dollars instead of cents | Orders smaller than a lot are impossible, and a swap returns what doesn't fill a whole lot. Alcor can split a too-big lot later, so a lot a little too big is the safer error |
+| The wrong number of decimals in the symbol | The transaction fails with `no such token on that contract` |
+
+When unsure, pick the bigger lot of the two you are choosing between, and ask in the
+[Alcor Telegram](https://t.me/alcorexchange) before you send.
+
+## 3. Send the transaction
+
+One transaction with two actions, signed by your account:
+
+1. **The fee**: transfer 20 USDT or USDC to `book.alcor`. It lands on your balance inside the exchange. Skip it if
+   that balance already holds 20.
+2. **`newmarket`** on `book.alcor`: it takes the fee from that balance and opens the market.
+
+| `newmarket` field | Value |
+| --- | --- |
+| `owner` | your account |
+| `base_contract` | your token's contract |
+| `base_sym` | decimals and symbol, e.g. `4,ABC` |
+| `quote_id` | from step 1 |
+| `lot_size`, `tick_size` | from step 2 |
+
+Example: TLOS/USDT on Telos, TLOS at $0.011.
+
+```json
+{
+  "actions": [
+    {
+      "account": "wrap.alcor", "name": "transfer",
+      "authorization": [{ "actor": "youraccount", "permission": "active" }],
+      "data": { "from": "youraccount", "to": "book.alcor", "quantity": "20.000000 USDT", "memo": "listing fee" }
+    },
+    {
+      "account": "book.alcor", "name": "newmarket",
+      "authorization": [{ "actor": "youraccount", "permission": "active" }],
+      "data": {
+        "owner": "youraccount", "base_contract": "eosio.token", "base_sym": "4,TLOS",
+        "quote_id": 2, "lot_size": 10000, "tick_size": 1
+      }
+    }
+  ]
+}
+```
+
+Send it from any wallet that signs custom actions (Anchor, WebAuth, a block explorer's contract page), with
+`cleos -u <node> push transaction '<the JSON>' -p youraccount@active`, or with the SDK:
+
+```ts
+import { OrderbookActions } from '@alcorexchange/orderbook-sdk';
+
+const actions = new OrderbookActions('book.alcor');
+const tx = [
+  actions.deposit({ from: 'youraccount', token: { contract: 'wrap.alcor', symbol: 'USDT', precision: 6 }, units: 20_000000n }),
+  actions.newMarket({
+    owner: 'youraccount',
+    base: { contract: 'eosio.token', symbol: 'TLOS', precision: 4 },
+    quoteId: 2n, lotSize: 10000n, tickSize: 1n,
+  }),
+];
+// session.transact({ actions: tx })
+```
+
+## After it opens
+
+* The market is in the order book API within 30 seconds:
+  `https://api.alcor.exchange/<network>/book/markets` (`telos`, `wax`, `xpr`), with your account in `creator`.
+  Alcor's site shows it a few minutes later, at
+  `https://alcor.exchange/v/<network>/spot/<base>_<quote>?book=v2`, where each side is `<symbol>-<contract>` in
+  lower case: `tlos-eosio.token_usdt-wrap.alcor`.
+* Place the first orders, or bring a market maker. Each order or stop order is worth at least 1 USDT or USDC.
+* Add the logo and description with one pull request, as for a pool:
+  [step 2 of How to list a token](/list-a-token#2-add-the-logo-and-description).
+
+## Rules of a user market
+
+* **The fee is not refunded**, even if the market never trades.
+* **One market per pair**, whoever opened it. If the pair exists, trade there.
+* **No trading fees**: maker and taker pay 0.
+* **Stop orders are immediate-or-cancel**: when one fires, it fills what it can at once and the rest is cancelled.
+  It never stays in the book.
+* **Your token can't be named USDT or USDC**, from any contract: it would pass for the stablecoin.
+* **Alcor can correct the market**: split the lot, change the price step, pause it, or close a market nobody can
+  trade in and reopen the pair.
+* Opening a market is not an endorsement. Tell your community the exact `SYMBOL@contract`: anyone can create a token
+  with the same symbol on another contract.
+
+## If the transaction fails
+
+| Message | Meaning |
+| --- | --- |
+| `insufficient balance` | Less than the fee on your exchange balance: add the transfer of step 3 |
+| `market already exists` | The pair has a market; trade there or pick the other quote |
+| `quote token not accepted` | Wrong `quote_id` for this network: see step 1 |
+| `no such token on that contract` | Wrong contract, symbol or number of decimals |
+| `the base cannot be named like a quote token` | The token is named USDT or USDC |
+| `lot_size out of range`, `tick_size out of range` | Zero, or more than 9,223,372,036,854,775,807 |
+| `paused:trade`, `paused:deposit` | Trading is paused, or deposits of this token are |
+
+## For AI agents
+
+This page as Markdown: [llms.mdx/open-a-spot-market/content.md](https://docs.alcor.exchange/llms.mdx/open-a-spot-market/content.md).
+The contract reference is the [book.alcor README](https://github.com/alcorexchange/orderbook) and the SDK is
+[@alcorexchange/orderbook-sdk](https://www.npmjs.com/package/@alcorexchange/orderbook-sdk).
+
+* Read the token's decimals from its contract's `stat` table and the accepted quotes from `book.alcor`'s `quotes`
+  table; never assume them.
+* Compute `lot_size` and `tick_size` with the recipe in step 2 and **show the owner the lot in tokens and dollars,
+  the price of a lot and the step in basis points before anything is signed.** The lot, the step and the 20 USDT
+  fee are the owner's decision. The market can't be undone by the owner.
+* Dry-run first: `compute_transaction` on a node runs the transaction without sending it and returns the contract's
+  error, if any.

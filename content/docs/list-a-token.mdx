@@ -1,11 +1,18 @@
 ---
 title: "How to list a token on Alcor"
-description: "List a token on Alcor Exchange for free: no fee, no application, no approval. Open a pool against USDC, add the logo with one pull request, and the token trades on Telos, WAX, XPR Network and Vaulta."
+description: "List a token on Alcor Exchange without an application or approval: open a pool against USDC for free, or a spot market (order book) for a 20 USDT or USDC fee, add the logo with one pull request, and the token trades on Telos, WAX, XPR Network and Vaulta."
 ---
 
-**Listing a token on Alcor is opening a pool for it.** There is no listing fee, no application and no approval:
-the moment the token has a pool on Alcor Swap, anyone can buy and sell it, and it shows on Alcor with its price,
-chart and holders.
+**Listing a token on Alcor is opening a pool or a spot market for it.** There is no application and no approval:
+the moment the token has a pool on Alcor Swap or a market in the order book, anyone can buy and sell it, and it shows
+on Alcor with its price, chart and holders.
+
+* **A pool (AMM)** is free to open: you put in the liquidity and set the starting price. This page walks through it.
+* **A spot market (order book)** costs 20 USDT or USDC and trades with limit and stop orders that you, a market
+  maker or traders place. Guide: [How to open a spot market](/open-a-spot-market) (Telos, WAX, XPR Network).
+
+You can have both: Alcor's swap routes through pools and order books by itself. Most new tokens start with a pool,
+because it trades from the first minute without anyone placing orders.
 
 Alcor runs on four Antelope networks today: **Telos, WAX, XPR Network and Vaulta (EOS)**, and is moving to one
 shared layer across them. The bridge brings USDC, USDT, ETH, BNB, SOL and more in from other chains, so a token
@@ -15,7 +22,7 @@ with a USDC pool can be bought with money from anywhere the bridge reaches.
 
 | Your token | What to do |
 | --- | --- |
-| Already exists on Telos, WAX, XPR Network or Vaulta | [The three steps below](#list-it-in-three-steps) |
+| Already exists on Telos, WAX, XPR Network or Vaulta | [The three steps below](#list-it-in-three-steps) for a pool, or [a spot market](/open-a-spot-market) |
 | Doesn't exist yet | [Create a token](/adding-token-information/create-a-token-on-telos): the standard token contract, four transactions, about 10 TLOS of RAM on Telos. Then the three steps below |
 | Lives on Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui | Apply for a bridge route through the form at [alcor.exchange/list](https://alcor.exchange/list). Alcor reviews the contract and sets up the route |
 
@@ -61,7 +68,7 @@ value counts in wallets' balances and positions. The token trades without it.
 
 ## What it costs
 
-* **No listing fee.** Alcor charges nothing to list.
+* **No listing fee for a pool.** Alcor charges nothing to open one. A spot market costs 20 USDT or USDC, once.
 * **No gas.** Antelope networks don't charge per transaction. An account spends CPU and NET, which are staked, not
   paid, and RAM, which is bought once for the data it stores.
 * **On Telos and WAX Alcor pays the CPU** of transactions with its contracts, so opening the pool and adding liquidity
@@ -72,11 +79,12 @@ value counts in wallets' balances and positions. The token trades without it.
 
 ## What you don't need
 
-* **No order book market.** Old guides say to open a market by sending 3 EOS to `eostokensdex` with a `new_market`
-  memo, or by **Markets → Open new market**. That was Alcor's first interface, from 2020. A pool is the listing, and
-  the swap routes through every pool and order book by itself.
+* **No old order book.** Old guides say to open a market by sending 3 EOS to `eostokensdex` with a `new_market`
+  memo, or by **Markets → Open new market**. That was Alcor's first order book, from 2020, and it is closed. Today's
+  spot markets are opened with one transaction to `book.alcor`: [How to open a spot market](/open-a-spot-market).
 * **No application, no market maker, no deposit to the team.** Nobody at Alcor has to do anything for your token to
-  trade, and Alcor never asks for payment to list.
+  trade. The only payment to list is the spot market fee, paid by the contract action itself; nobody from Alcor ever
+  asks you to send money.
 
 ## Before you launch
 
