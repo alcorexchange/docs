@@ -1,0 +1,21 @@
+# After a push changes pages, tell the IndexNow engines (Bing, Yandex…) once Cloudflare has deployed it.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['content/docs/**']
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the deploy
+        # Cloudflare builds and deploys in about three minutes.
+        run: sleep 300
+      - name: Submit the changed pages
+        run: node scripts/indexnow.mjs $(git diff --name-only --diff-filter=AM ${{ github.event.before }} ${{ github.sha }} -- content/docs)
