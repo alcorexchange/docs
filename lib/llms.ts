@@ -19,11 +19,13 @@ Start from [Start here: building with Alcor](${DOCS}/for-projects): which page a
 
 ## Launch and list a token
 
-There is no listing fee and no approval: a token trades on Alcor as soon as it has a pool.
+Listing a token on Alcor is opening a pool for it: no listing fee, no application, no approval. The whole path: ${markdown('list-a-token')}
 
-1. Create it: the standard \`eosio.token\` contract on an account you control, four transactions. Telos is the recommended home, as the bridge's hub; the same steps work on WAX, XPR Network and Vaulta. Guide: ${markdown('adding-token-information/create-a-token-on-telos')}
+1. Create it: the standard \`eosio.token\` contract on an account you control, four transactions. Skip this if the token already exists on Telos, WAX, XPR Network or Vaulta. Telos is the recommended home, as the bridge's hub; the same steps work on WAX, XPR Network and Vaulta. Guide: ${markdown('adding-token-information/create-a-token-on-telos')}
 2. Open a pool against \`USDC@wrap.alcor\` on the same network, at https://alcor.exchange/v/<network>/swap/positions/new (\`telos\`, \`wax\`, \`xpr\`, \`eos\`). The token trades from then on, from every chain the bridge reaches, and gets a USD price. Guides: ${markdown('alcor-swap/providing-liquidity')}, ${markdown('adding-token-information/usd-price')}
 3. Add the logo, description and links with one pull request to https://github.com/alcorexchange/alcor-ui: \`assets/tokens/<folder>/<symbol>_<contract>.png\` and \`assets/fundamentals/<folder>.json\`, where the folder is \`telos\`, \`wax\`, \`proton\` (XPR Network) or \`eos\`. They show a few minutes after the merge. Guides: ${markdown('adding-token-information/token-logo')}, ${markdown('adding-token-information')}
+
+Do not open an order book market for a listing: guides that say to send 3 EOS to \`eostokensdex\` with a \`new_market\` memo, or to use Markets → Open new market, describe Alcor's first interface from 2020. Antelope networks charge no gas: on Telos and WAX Alcor pays the CPU of transactions with its contracts, so opening the pool costs only the liquidity and a little RAM.
 
 A verified listing (Alcor's trusted list, so the token's value counts in balances) and a bridge route for a token from Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui are requests to the team, through the form at https://alcor.exchange/list.
 

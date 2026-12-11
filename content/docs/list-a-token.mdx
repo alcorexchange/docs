@@ -1,0 +1,95 @@
+---
+title: "How to list a token on Alcor"
+description: "List a token on Alcor Exchange for free: no fee, no application, no approval. Open a pool against USDC, add the logo with one pull request, and the token trades on Telos, WAX, XPR Network and Vaulta."
+---
+
+**Listing a token on Alcor is opening a pool for it.** There is no listing fee, no application and no approval:
+the moment the token has a pool on Alcor Swap, anyone can buy and sell it, and it shows on Alcor with its price,
+chart and holders.
+
+Alcor runs on four Antelope networks today: **Telos, WAX, XPR Network and Vaulta (EOS)**, and is moving to one
+shared layer across them. The bridge brings USDC, USDT, ETH, BNB, SOL and more in from other chains, so a token
+with a USDC pool can be bought with money from anywhere the bridge reaches.
+
+## Which case is yours?
+
+| Your token | What to do |
+| --- | --- |
+| Already exists on Telos, WAX, XPR Network or Vaulta | [The three steps below](#list-it-in-three-steps) |
+| Doesn't exist yet | [Create a token](/adding-token-information/create-a-token-on-telos): the standard token contract, four transactions, about 10 TLOS of RAM on Telos. Then the three steps below |
+| Lives on Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui | Apply for a bridge route through the form at [alcor.exchange/list](https://alcor.exchange/list). Alcor reviews the contract and sets up the route |
+
+Not sure which network? **Telos**: it is the bridge's hub, money from other chains lands there first, and Alcor pays
+the CPU of your transactions there.
+
+## List it in three steps
+
+### 1. Open a pool
+
+1. Go to **Pool → New position**: `https://alcor.exchange/v/<network>/swap/positions/new`, where `<network>` is
+   `telos`, `wax`, `xpr` or `eos`.
+2. Connect the wallet that holds the token. A token Alcor has never seen shows up in the token picker from that
+   wallet's balance.
+3. Pair it with **`USDC@wrap.alcor`**. It is the same USDC on all four networks and the one the bridge delivers, so it
+   gives your token a USD price and makes it reachable from every chain. A pool against the network's own coin
+   (TLOS, WAX, XPR, EOS) works too.
+4. Pick the fee: **1%** for a new token (0.3% for most established pairs).
+5. Set the **starting price**: how many USDC one token is worth. The first position sets it, and bots trade against a
+   wrong price within seconds, so check it twice before you sign.
+6. Choose the range. **Full range** is the simple choice for a new token: the pool never runs out of either side.
+7. Add liquidity and sign. The depth you put in is how far one purchase moves the price.
+
+That's the listing. Open your token's page, `https://alcor.exchange/v/<network>/analytics/tokens/<symbol>-<contract>`
+(all lower case, for example `abc-mytokenacct`), and share its swap link.
+
+### 2. Add the logo and description
+
+One pull request to [alcor-ui](https://github.com/alcorexchange/alcor-ui) on GitHub:
+
+* the logo: a square PNG up to 2 MB at `assets/tokens/<network>/<symbol>_<contract>.png`, lower case, where the
+  folder is `telos`, `wax`, `proton` (XPR Network) or `eos`;
+* name, website, socials and description: a `SYMBOL@contract` entry in `assets/fundamentals/<network>.json`.
+
+They show on Alcor a few minutes after the merge. Details: [Token logo](/adding-token-information/token-logo),
+[Adding Token Information](/adding-token-information). No GitHub account? Ask in the
+[Alcor Telegram](https://t.me/alcorexchange).
+
+### 3. Apply for a verified listing (optional)
+
+The form at [alcor.exchange/list](https://alcor.exchange/list) puts the token on Alcor's trusted list, so its dollar
+value counts in wallets' balances and positions. The token trades without it.
+
+## What it costs
+
+* **No listing fee.** Alcor charges nothing to list.
+* **No gas.** Antelope networks don't charge per transaction. An account spends CPU and NET, which are staked, not
+  paid, and RAM, which is bought once for the data it stores.
+* **On Telos and WAX Alcor pays the CPU** of transactions with its contracts, so opening the pool and adding liquidity
+  cost no CPU at all. XPR Network has no gas for its users either. On Vaulta the account needs its own CPU (PowerUp).
+* **RAM** for the new pool's rows comes from the account that opens it, a small amount; Alcor offers to top it up
+  when it is short.
+* **The liquidity** you put in stays yours: you can add to it, collect the swap fees it earns, and withdraw it.
+
+## What you don't need
+
+* **No order book market.** Old guides say to open a market by sending 3 EOS to `eostokensdex` with a `new_market`
+  memo, or by **Markets → Open new market**. That was Alcor's first interface, from 2020. A pool is the listing, and
+  the swap routes through every pool and order book by itself.
+* **No application, no market maker, no deposit to the team.** Nobody at Alcor has to do anything for your token to
+  trade, and Alcor never asks for payment to list.
+
+## Before you launch
+
+* Use the standard token contract unchanged: Alcor and wallets read its standard `transfer`, `stat` and `accounts`.
+  A token that takes a fee or blocks accounts on transfer breaks swaps.
+* Tell your community the exact `SYMBOL@contract`. Anyone can create a token with the same symbol on another
+  contract, and Alcor marks known copies as scam.
+* A new token stays risky in buyers' eyes until it has a track record: real liquidity and a logo and description
+  help.
+
+## For AI agents
+
+Everything above as Markdown: [llms.txt](https://docs.alcor.exchange/llms.txt) opens with this path. Creating the
+token is a script of four actions, listed at the end of
+[Create a token](/adding-token-information/create-a-token-on-telos#for-scripts-and-agents). Opening the pool is done
+in the app by the token's owner: the starting price and the liquidity are the owner's decision, never the agent's.
