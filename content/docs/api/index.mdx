@@ -82,6 +82,23 @@ curl https://api.alcor.exchange/wax/tokens/tlm-alien.worlds/price
 
 Parameters and response fields of each are in the [reference](https://api.alcor.exchange/docs).
 
+## Locked liquidity and project wallets
+
+A liquidity position can be locked on the AMM contract (`lockpos`): its liquidity cannot be withdrawn until the
+lock ends. The API reports it at three levels:
+
+| Where | Field | Meaning |
+| --- | --- | --- |
+| `analytics/tokens`, `analytics/tokens/<id>` | `locked` | The token in locked positions: `amount`, `usd`, `positions`, `share` (percent of the token's TVL), `next_unlock_at`, `last_unlock_at`. Zeros and nulls when nothing is locked. `sort=locked` ranks by it |
+| `analytics/pools`, `analytics/pools/<id>`, a token's `pool_list` | `locked` | Locked positions of the pool: `share` (percent of the pool's reserves, valued at the pool's own price, so it needs no USD price), `usd` (that share of `tvl_usd`, null without it), `positions`, `next_unlock_at`, `last_unlock_at`. `null` when nothing is locked. `sort=locked` ranks by `share` |
+| `analytics/lp-leaderboard` | `locked` | The account's open positions under a lock: `usd`, `share` (percent of its `tvl_usd`), `positions`. `sort=locked` ranks by `usd`. Rebuilt every 30 minutes with the rest of the leaderboard |
+
+`tokens/<id>/holders` sorts every holder into a `kind`: `pool` (Alcor pools), `protocol`, `exchange`, `burn` or
+`wallet`. A wallet the token's project declared its own has `project: true`
+([how a project declares it](/adding-token-information#project-wallets)). That flag is the project's claim, not
+verified by Alcor, and a label only: `segments`, `share`, `verdict` and `top_ten_wallet_share` count the account as
+any other wallet.
+
 ## Live events
 
 `GET /<chain>/events?channels=<channel>,<channel>` is a stream of

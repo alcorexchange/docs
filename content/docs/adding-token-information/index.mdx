@@ -36,10 +36,31 @@ Each file is one JSON object (not an array). Each key is a token id in the form 
     "https://discord.com/invite/V2pdyGdB9V"
   ],
   "github": "https://github.com/shivsriv/FarmersWorld",
-  "description": "FarmersWorld is the first farming game to function on the NFTs platform."
+  "description": "FarmersWorld is the first farming game to function on the NFTs platform.",
+  "wallets": ["fwtreasury11", "fwgrants1111"]
 }
 ```
+
+Every field is optional. `wallets` is described [below](#project-wallets).
 
 <Callout type="info">
 The symbol must be upper case, and the file must stay valid JSON after your change.
 </Callout>
+
+## Project wallets
+
+`wallets` lists the accounts the project holds its own tokens in: treasury, team, grants, community or reward
+pools. Alcor marks them **Project** in the token's holder list, so a buyer can tell the project's reserves from
+other people's wallets.
+
+* **It is the project's word, not Alcor's.** Alcor does not check that the accounts belong to the project; the
+  label says "declared by the project".
+* **It is a label only.** Supply shares, the distribution (pooled, exchanges, top wallets), the concentration
+  verdict and the token score count these accounts as any other wallet. Declaring wallets does not make a token
+  look less concentrated.
+* An account Alcor already sorts as an Alcor pool, protocol contract, exchange or burn account keeps that kind and
+  gets no Project label.
+* Account names only (`a-z`, `1-5`, `.`), at most 50. Invalid names are ignored.
+
+In the API: `holders[].project` in `GET /<chain>/tokens/<id>/holders`, and `fundamental.wallets` in
+`GET /<chain>/analytics/tokens/<id>`.
