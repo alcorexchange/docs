@@ -2,8 +2,8 @@
 title: "Bridge"
 ---
 
-The Alcor bridge moves tokens between Ethereum, BNB Smart Chain, Polygon, Telos,
-WAX, XPR Network, Vaulta, Sui, NEAR, TON and Solana. Telos is the hub: every route runs
+The Alcor bridge moves tokens between Ethereum, BNB Smart Chain, Polygon, Base,
+Telos, WAX, XPR Network, Vaulta, Sui, NEAR, TON, Solana and Tron. Telos is the hub: every route runs
 between Telos and one other chain, and a transfer between two other chains
 passes through Telos on its own — the user signs once.
 
@@ -25,7 +25,7 @@ This page explains each way. The complete reference — every endpoint and field
 </Callout>
 
 Supported assets: USDC, USDT, ETH, BNB, POL, WAX, XPR, A (Vaulta), EASY, SUI,
-NEAR, GRAM (TON) and SOL. Which pairs are open right now, with minimums and maximums,
+NEAR, GRAM (TON), SOL and TRX. Which pairs are open right now, with minimums and maximums,
 is always [Routes](#bridge-api).
 
 ## Deposit addresses
@@ -67,7 +67,7 @@ curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses \
 | --- | --- |
 | chain | Where it is paid out: `telos`, `wax`, `xpr` or `vaulta` |
 | to | The account paid. It must exist |
-| on | The network the user sends from, by its id in `/v1/fees`: an EVM chain (`mainnet`, `bsc`, `polygon`, …), `ton`, `sui` or `solana` |
+| on | The network the user sends from, by its id in `/v1/fees`: an EVM chain (`mainnet`, `bsc`, `polygon`, `base`), `ton`, `sui` or `solana` |
 | memo | Optional. The memo every payout carries, so one account of yours tells its users apart: put your user's id here. 1–64 characters of `A-Z a-z 0-9 . _ - :`. Another memo is another address |
 
 The answer, trimmed:
@@ -289,8 +289,8 @@ in the path. No code is needed on your side.
 | partner | `mygame` | Your id, so the deposits you bring are attributed to you. |
 | return_url | `https://mygame.io/play` | Shows a "← Back to mygame.io" link. `https` only (`http` is allowed on `localhost`). |
 
-Chains are `ethereum`, `bsc`, `polygon`, `telos`, `wax`, `xpr`, `vaulta`, `sui`,
-`near` and `ton`. All parameters are optional. A malformed value is ignored
+Chains are `ethereum`, `bsc`, `polygon`, `base`, `telos`, `wax`, `xpr`, `vaulta`,
+`sui`, `near`, `ton`, `solana` and `tron`. All parameters are optional. A malformed value is ignored
 rather than guessed at.
 
 ## Deposit widget
@@ -422,8 +422,8 @@ https://telos.alcor.exchange/api/bridge/v1/
 ```
 
 Read-only HTTP, no key, open to any origin (CORS `*`). Chains are named by id:
-`mainnet` (Ethereum), `bsc`, `polygon`, `telos`, `wax`, `xpr`, `vaulta`, `sui`,
-`near`, `ton`, `solana`. Amounts are integers in the token's smallest unit: divide by
+`mainnet` (Ethereum), `bsc`, `polygon`, `base`, `telos`, `wax`, `xpr`, `vaulta`,
+`sui`, `near`, `ton`, `solana`, `tron`. Amounts are integers in the token's smallest unit: divide by
 `10^precision`. Every field of every answer is in
 [/docs](https://telos.alcor.exchange/api/bridge/docs).
 
@@ -436,6 +436,8 @@ Read-only HTTP, no key, open to any origin (CORS `*`). Chains are named by id:
 | `GET /v1/stream?party=…` | The same as events, pushed as they happen (server-sent events) |
 | `GET /v1/swap/plan` | Any token on one chain to any token on another, swaps included, ready to sign |
 | `GET /v1/fees` | What a deposit address forward and a delivered withdrawal cost now |
+| `GET /v1/pending?account=…`, `?address=…`, `?chain=…`, `?ready=true` | Every leg waiting for somebody to sign, and the link to its proof |
+| `GET /v1/proofs/<key>` | The proof of one leg as the chain it is sent on takes it, ready to sign: see [Deliver a proof yourself](#deliver-a-proof-yourself). `404` until it exists |
 
 ### Transfer status
 
@@ -481,12 +483,12 @@ How the bridge works:
 
 * **Telos holds the ledger**, `bridge.alcor`. Every route runs between Telos and one other chain. Two other chains are joined by the `hop.alcor` contract on Telos.
 * **A deposit** is locked in the vault on its chain, proved on Telos by the bridge's relayer and paid to the recipient there. You send one transaction.
-* **A withdrawal** is burned on Telos and proved on the destination chain. Into WAX, XPR and Vaulta the relayer pays it out. Into an EVM chain, Sui, NEAR or TON someone sends the proof there: the recipient, or our courier when the withdrawal pays it a small fee.
+* **A withdrawal** is burned on Telos and proved on the destination chain. Into WAX, XPR and Vaulta the relayer pays it out. Into Solana and Tron the relayer pays it when the withdrawal carries its fee. Into an EVM chain, Sui, NEAR or TON someone sends the proof there: the recipient, or our courier when the withdrawal pays it a small fee. Anyone can [deliver a proof](#deliver-a-proof-yourself) themselves.
 * **Keys** name each leg: `d:<domain>:<nonce>` for a deposit, `w:<id>` for a withdrawal. Every endpoint of the [Bridge API](#bridge-api) takes them.
 
 <Callout type="warn">
 
-Do not hardcode addresses in a bot. Read them from <code>GET /v1/chains</code> (<code>sources[].contracts</code>) and <code>GET /v1/routes</code> (<code>how</code>). They are listed below for orientation, as of 2026-11-21.
+Do not hardcode addresses in a bot. Read them from <code>GET /v1/chains</code> (<code>sources[].contracts</code>) and <code>GET /v1/routes</code> (<code>how</code>). They are listed below for orientation, as of 2026-12-16.
 
 </Callout>
 
@@ -498,6 +500,7 @@ Do not hardcode addresses in a bot. Read them from <code>GET /v1/chains</code> (
 | Ethereum | `AlcorWithdrawals` | `0xb0a50dd6d0be3bfc089e0f92fa4605bb495584cd` | Verifies a withdrawal proof and tells the vault to pay |
 | BSC | `AlcorVault`, `AlcorWithdrawals` | `0x53f18eaa8bf8099b5ba21bb7e11ed311b677690e`, `0xef672a458d71d170edd2f2735da2dd5ebc8278b8` | The same contracts. BNB is native |
 | Polygon | `AlcorVault`, `AlcorWithdrawals` | `0x15bbd21148f98c4daeb30450eb05666f7859993d`, `0x46b078ae68fe63b647879d9267c5233fb2c2a532` | The same contracts. POL is native |
+| Base | `AlcorVault`, `AlcorWithdrawals` | `0x94dc60fe5074dccecdb01ce14bcd79a27b25b995`, `0xfa5b5d272f4fd0b685b1068af61ef5fe9aae04f4` | The same contracts. ETH is native |
 | Telos | `bridge.alcor` |  | The ledger: credits deposits, opens withdrawals |
 | Telos | `wrap.alcor` |  | Every bridged token on Telos |
 | Telos | `hop.alcor` |  | Carries a transfer between two chains through Telos |
@@ -507,6 +510,7 @@ Do not hardcode addresses in a bot. Read them from <code>GET /v1/chains</code> (
 | NEAR | vault | `alcor-bridge.near` |  |
 | TON | vault | `0:35f5af9bc4e525499c8930a24cdb7c5f2eea36c5bdc0a48846dd03d8509075c7` |  |
 | Solana | program | `3YktyyBix3XjnVGvrViuUGfhD5GCjMz48sRB3UxCf2RM` | Mints are base58 and case-sensitive |
+| Tron | `AlcorVault`, releaser | `TVSnKTFjubyaGHjmsrd14u8UZcx9vhohuG`, `TLbJiQzAAs4fPBozgHHfmR1X7vEaqTxpJg` | The same vault. The releaser pays a withdrawal on a signature of NEAR's MPC. TRX is native |
 
 On an EVM chain the native coin is token `0x0000000000000000000000000000000000000000`.
 
@@ -517,6 +521,7 @@ On an EVM chain the native coin is token `0x000000000000000000000000000000000000
 | Ethereum | `1` |
 | BSC | `56` |
 | Polygon | `137` |
+| Base | `8453` |
 | WAX | `1181148696416462999` |
 | XPR Network | `4057084141687023600` |
 | Vaulta | `12439917377594391589` |
@@ -524,9 +529,10 @@ On an EVM chain the native coin is token `0x000000000000000000000000000000000000
 | NEAR | `14338890689662875897` |
 | TON | `1703391080095596199` |
 | Solana | `4983630567019438759` |
+| Tron | `728126428` |
 
-The domain names the far chain in every memo and key: an EVM chain id, or for
-the others the first 8 bytes of the chain's id. It is a decimal string in the
+The domain names the far chain in every memo and key: an EVM chain id (Tron's
+too), or for the others the first 8 bytes of the chain's id. It is a decimal string in the
 API: most are larger than a JSON number holds exactly.
 
 **Amounts.** The ledger counts in Telos units (the token's precision on Telos).
@@ -586,6 +592,11 @@ A refused deposit reverts with a custom error: `DepositsPaused`,
 `MemoTooLong`, `ZeroAccount`, `ZeroRefundAddress`, `UseDepositNative`. The
 `Deposit` event gives the key: `d:<chainId>:<nonce>`.
 
+Base and Tron take the same `deposit` and `depositNative` (on Tron with TronWeb,
+addresses as `T…`). Their deposits reach Telos through Wormhole's guardians:
+Base waits until its block is final on Ethereum, about 20 minutes (a smaller one
+takes the fast path, about 2 minutes), Tron about a minute and a half.
+
 Deposits from Sui, NEAR and TON are one call from the user's wallet there; each
 is in [/docs](https://telos.alcor.exchange/api/bridge/docs).
 
@@ -624,11 +635,51 @@ A transfer of a `wrap.alcor` token to `bridge.alcor` on Telos, with the
 destination in the memo: `<domain>:<recipient>[:<fee>[:<memo>]]`.
 
 * **Into WAX, XPR or Vaulta** the relayer pays it out in about two minutes. A memo after a fee of `0` — an exchange's deposit memo — is the payout's memo.
-* **Into an EVM chain, Sui, NEAR or TON** with a `fee` from `GET /v1/fees` our courier delivers it; without one it waits for the recipient to release it there (next section). To NEAR the memo field is the account id; to TON it is sent as a comment.
+* **Into an EVM chain, Sui, NEAR or TON** with a `fee` from `GET /v1/fees` our courier delivers it; without one it waits for the recipient to release it there ([next section](#deliver-a-proof-yourself)). To NEAR the memo field is the account id; to TON it is sent as a comment.
+* **Into Solana or Tron** with the `fee` of `GET /v1/fees` (`solana`, `tron`) the relayer pays it out, in about two minutes. The recipient goes in the memo as `0x` and hex: 32 bytes for Solana, 20 for Tron (the `T…` address without its prefix byte and checksum). `withdrawMemo` there shows the whole memo.
 * The amount must not exceed `withdrawableNow` of the route in `GET /v1/chains`: each vault lets only so much out per day.
 
 The withdrawal id is in the inline `bridge.alcor::wdlog` action of your
 transaction. The key is `w:<id>`.
+
+## Deliver a proof yourself
+
+Every leg ends with a proof sent on the chain it arrives at. The relayer and our
+courier send them, so you never have to. Send one yourself when you do not want
+to wait, when a withdrawal carries no fee, or when you run your own relayer.
+
+**Anyone may send a proof.** It is checked on chain against Telos (a light
+client, or NEAR's MPC for Solana and Tron), and the tokens go only to the
+recipient the burn named. The sender pays the gas and takes the withdrawal's
+`fee`.
+
+The same steps on every chain:
+
+1. **Find the key.** `w:<id>` for a withdrawal (in the `wdlog` action of the
+   burn, or `GET /v1/transfers?party=…`), `d:<domain>:<nonce>` for a deposit.
+   `GET /v1/pending?ready=true` lists every leg ready to send, with its key.
+2. **Wait for the proof.** `GET /v1/transfers/<key>` shows `hasProof: true`,
+   about a minute after the burn. Until then `GET /v1/proofs/<key>` answers
+   `404` with the reason.
+3. **Fetch** `GET /v1/proofs/<key>` right before sending and pass what it gives
+   through unchanged: the root it settles against may move.
+4. **Send it** on the chain named by `chain`, in the shape below. The last call
+   is `release` before the withdrawal's `deadline` (about a week) and `expire`
+   after it (`action` says which): then the tokens come back on Telos.
+
+```shell
+curl https://telos.alcor.exchange/api/bridge/v1/transfers/w:4366
+curl https://telos.alcor.exchange/api/bridge/v1/proofs/w:4366
+```
+
+| Arrives on | What `/v1/proofs/<key>` gives | You send |
+| --- | --- | --- |
+| Ethereum, BSC, Polygon, Base | `track` with `light` or `hard`: the call's arguments in Solidity struct order | One transaction to `releaseTo` |
+| Sui | `sui.calls`: Move calls | One programmable transaction |
+| NEAR | `near.calls`: function calls on the vault | Each as its own transaction, in order |
+| TON | `ton.messages`: messages to the vault | One TON Connect request |
+| Solana, Tron | `solana` / `tron`: the signed data and NEAR's signature | `Release` (Solana), `release(data, signature)` on the releaser (Tron) |
+| Telos (a deposit) | `fast` and/or `finalized`: Antelope `actions` | One transaction with all of them |
 
 ### Release on an EVM chain
 
@@ -653,19 +704,94 @@ if (p.track === 'light') {
 }
 ```
 
-Anyone may send the proof: every field is checked against a root signed by
-Telos finalizers, and the tokens go only to the recipient the burn named.
+`light`: a root covering this burn is already trusted, one cheap call.
+`hard`: the root goes in the same transaction. Both contract addresses come with
+the proof: they have been redeployed before, so do not hardcode them. Integers
+may arrive as strings; pass them as they are or convert to `BigInt`.
 
-1. Wait until `GET /v1/transfers/w:<id>` shows `hasProof: true`, about a minute after the burn.
-2. Fetch `GET /v1/proofs/w:<id>` and pass its objects through unchanged.
-3. Send `release` on the `light` track or `submitAndRelease` on the `hard` track.
+Past the `deadline` `release` reverts with `PastDeadline`: send the same body to
+`expire` (or `submitAndExpire`) and the tokens come back on Telos. A release
+over the vault's daily allowance reverts with `OutflowLimited` and works once it
+refills.
 
-Past the `deadline` (about a week after the burn) `release` reverts with
-`PastDeadline`; send the same body to `expire` (or `submitAndExpire`) and the
-tokens come back on Telos. A release over the vault's daily allowance reverts
-with `OutflowLimited` and works once it refills. A withdrawal's `fee` goes to
-whoever sends the release. Release on Sui, NEAR and TON is in
-[/docs](https://telos.alcor.exchange/api/bridge/docs).
+### Release on Sui
+
+```javascript
+import { Transaction } from '@mysten/sui/transactions'
+
+const p = await (await fetch(`${API}/proofs/w:${id}`)).json()
+const { sui } = p
+if (sui.unavailable) throw new Error(sui.unavailable)   // nothing to send now
+// sui.catchUp set: walk those handovers first (their `suiCalls`), then ask again
+
+const tx = new Transaction()
+const arg = a => 'object' in a ? tx.object(a.object) : tx.pure(a.type, a.value)
+const call = c => tx.moveCall({ target: c.target, typeArguments: c.typeArguments, arguments: c.arguments.map(arg) })
+call(sui.calls.submitRoot)
+call(Date.now() / 1000 <= p.deadline ? sui.calls.release : sui.calls.expire)
+await signAndExecute({ transaction: tx })
+```
+
+Byte vectors come as `0x` hex; turn them into bytes if your SDK wants them so.
+
+### Release on NEAR
+
+```javascript
+const { near } = await (await fetch(`${API}/proofs/w:${id}`)).json()
+if (near.unavailable) throw new Error(near.unavailable)
+
+for (const c of near.calls) {   // in order, each its own transaction
+  await account.functionCall({
+    contractId: c.contract, methodName: c.method, args: c.args,
+    gas: BigInt(c.gas), attachedDeposit: BigInt(c.deposit),
+  })
+}
+```
+
+`calls` is everything the vault needs, and nothing else ever: keys it has not
+seen, the root unless it is trusted, then `release` (`expire` after the
+deadline). Each call attaches 0.01 NEAR of storage, the rest refunded. When
+`near.recipient` is `null`, the recipient's wallet puts in its own account id.
+
+### Release on TON
+
+```javascript
+const { ton } = await (await fetch(`${API}/proofs/w:${id}`)).json()
+if (ton.unavailable) throw new Error(ton.unavailable)   // ton.catchUp: walk those first
+
+await tonConnectUI.sendTransaction({
+  validUntil: Math.floor(Date.now() / 1000) + 300,
+  messages: ton.messages,   // { address, amount, payload }: at most two
+})
+```
+
+### Release on Solana and Tron
+
+The relayer releases every withdrawal to Solana and Tron that carries its fee.
+Below the fee, the recipient sends it. The chain trusts one signature of NEAR's
+MPC over the burn, which `alcor-bridge-signer.near` makes once it has checked the
+Telos proof:
+
+1. `GET /v1/proofs/w:<id>` → `solana` or `tron`. `signature` set: go to step 3.
+2. `signature` is `null`: send its `calls` on NEAR, as for NEAR above. The last
+   one, `request`, asks the MPC to sign. Ask again until `signature` comes.
+3. On Tron, call `release(bytes data, bytes signature)` (or `expire`, as
+   `action` says) on `releaserBase58`, both as hex with `0x` in front. On Solana
+   the program's `Release` instruction takes the same two; it is not in the
+   public reference yet, so put the fee in the memo and let the relayer send it.
+
+### Credit a deposit on Telos
+
+```javascript
+const p = await (await fetch(`${API}/proofs/d:${domain}:${nonce}`)).json()
+const actions = (p.fast ?? p.finalized).actions   // fast is the same, earlier
+await session.transact({ actions })               // one transaction, in this order
+```
+
+The relayer credits every deposit within seconds of its proof, so this is only
+for when you do not want to wait. `data` is a positional array in the action's
+argument order: hand it to wharfkit as is. `fastUnavailable` says why there is
+no fast proof yet (`"8 of 12 confirmations; about 48 s more"`).
 
 ### Telos actions
 
@@ -675,7 +801,7 @@ whoever sends the release. Release on Sui, NEAR and TON is in
 | `bridge.alcor::bounce(domain, nonce)` | Anyone, an hour after arrival | Sends an undeliverable deposit back to its `refundTo` |
 | `bridge.alcor::claim(owner, sym_code)` | The owner | Collects what waits in the `claims` table for an account. Rare: deposits are paid out directly |
 | `hop.alcor::recover(id)` | Anyone | Sends a hop that came back from its destination on to its way-back address |
-| `<gateway>::credit` | Anyone, with a proof | Credits a deposit. The relayer does it. To do it yourself, send the `actions` of `GET /v1/proofs/d:<domain>:<nonce>` in one transaction |
+| `<gateway>::credit` | Anyone, with a proof | Credits a deposit. The relayer does it. To do it yourself, see [Credit a deposit on Telos](#credit-a-deposit-on-telos) |
 
 ### Contract events
 
@@ -694,14 +820,16 @@ Measured on recent transfers; the live figures are `timing` in `GET /v1/chains`.
 
 | From → to Telos | Time | | From Telos → | Time |
 | --- | --- | --- | --- | --- |
-| Ethereum | about 17 min (3 min on the fast path) | | Ethereum | about 1 min to the proof |
+| Ethereum | about 17 min (3 min on the fast path) | | Ethereum | about 1 min |
 | BNB Smart Chain | about 30 s | | BNB Smart Chain | about 30 s |
 | Polygon | about 40 s | | Polygon | about 35 s |
+| Base | about 20 min (2 min on the fast path) | | Base | about 30 s |
 | WAX | about 50 s | | WAX | about 2 min |
 | XPR Network | about 3 min | | XPR Network | about 2 min |
 | Vaulta | seconds | | Vaulta | seconds |
 | Sui, NEAR, TON | seconds | | Sui, NEAR, TON | about 20 s |
 | Solana | about 30 s | | Solana | about 2 min |
+| Tron | about 1.5 min | | Tron | about 1.5 min |
 
 A transfer between two other chains adds the two: BNB Smart Chain → WAX is
 about 3 minutes. Poll every 10–15 seconds, or follow `GET /v1/stream`.
