@@ -43,6 +43,8 @@ Token transfers always wait for a click, even to your own contract.
 
 - Up to 10 contracts, as Antelope names.
 - Not `eosio` or `eosio.*`: system contracts always ask.
+- Not a contract that holds many people's assets: NFT standards and markets (`atomicassets`, `atomicmarket`,
+  `simpleassets` and the like) and Alcor's own contracts.
 - Not the person's own account.
 
 Name the contracts your game's actions run on. Keep the list short: it is what the person reads before saying yes.
