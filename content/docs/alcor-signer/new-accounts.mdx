@@ -103,6 +103,31 @@ const { session } = await sessionKit.login({ walletPlugin: 'alcor-signer' })
 The account appears a block or two after the transfer. From here on it is an ordinary Signer account: see
 [Send a transaction](/alcor-signer/wharfkit-plugin#send-a-transaction).
 
+## From the Log in window
+
+Instead of a button of your own, the person can choose "Create account" in the Signer's Log in window. Pass
+`onNewAccount` (plugin 0.4.0):
+
+```ts
+const signer = new WalletPluginAlcorSigner({
+  onNewAccount: async ({ chain, owner, active }) => {
+    const name = await askForName()           // your UI
+    await openAccount(name, owner, active)     // step 3 above
+    await sessionKit.login({ walletPlugin: 'alcor-signer' })
+  },
+})
+```
+
+The window makes the passkey (or uses one already on the device) and shows its 24 words, then hands the public keys
+to your callback. The `login` that opened it ends quietly, with no error in the WharfKit dialog. Someone who
+already has an account just logs in, as before.
+
+## If your dApp opens no accounts
+
+Leave `onNewAccount` out and skip `createAccountKeys`. Someone new still gets a passkey and its 24 words in the
+Log in window, and the window sends them to open an account on Alcor with that same passkey (WAX and Telos). Then
+they come back and log in to your site.
+
 ## Rules
 
 - **The keys are the person's.** Use only the public keys the Signer gave you. Never generate a player's keys

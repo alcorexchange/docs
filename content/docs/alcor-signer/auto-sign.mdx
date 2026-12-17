@@ -1,0 +1,59 @@
+---
+title: "Auto sign"
+description: "Let the person sign your game's actions without a click: ask with requestAutoSign, name your contracts, and the Signer window signs them at once for the term the person picks."
+---
+
+A game sends many small transactions: a move, a claim, a craft. A click for each one gets in the way. With Auto
+sign the person lets your site sign actions on **your contracts** without a click, for a term they pick. The
+Signer window still opens for each transaction, signs it at once and closes.
+
+## Ask for it
+
+Plugin 0.4.0 or later, with a session, from a click:
+
+```ts
+const { until } = await session.walletPlugin.requestAutoSign({
+  chain: session.chain.id,
+  account: String(session.actor),
+  contracts: ['yourgame', 'yourgame.items'],
+})
+// until: a Date, or null when the person chose "until I turn it off"
+```
+
+The Signer window shows your site, the account, your contracts and what Auto sign means. The person picks how
+long: **1 day**, **7 days** or **until they turn it off**, and confirms. Auto sign uses the account's fast sign key.
+Where the account has none yet, turning Auto sign on adds it, with one confirmation of the passkey.
+
+`SignerRejected` means the person said no or closed the window. Asking again replaces the contracts and the term.
+
+## What it signs
+
+From then on `session.transact` works as before. The Signer builds the transaction and signs it at once, with no
+click, when all of this holds:
+
+- every action is on one of the contracts the person allowed;
+- the person's account is the only signer, with the permission Auto sign was turned on for;
+- no action is a `transfer`;
+- the Signer has nothing to warn about: the contract's ABI is confirmed and nothing on the screen is red or yellow.
+
+Anything else opens the window as usual and waits for a click, with a line saying why Auto sign did not sign it.
+Token transfers always wait for a click, even to your own contract.
+
+## Contracts you can name
+
+- Up to 10 contracts, as Antelope names.
+- Not `eosio` or `eosio.*`: system contracts always ask.
+- Not the person's own account.
+
+Name the contracts your game's actions run on. Keep the list short: it is what the person reads before saying yes.
+
+## The person stays in charge
+
+The person sees every site with Auto sign in Alcor Signer, under **Connected sites**, and turns it off there.
+When the term ends, transactions wait for a click again, and you can ask again.
+
+## Pop-ups
+
+Each transaction still opens the Signer window, briefly. Safari opens a window only right after a
+click. A transaction your page sends later, not from a click, goes through the plugin's "Open Alcor Signer" button
+in the WharfKit dialog.

@@ -1,6 +1,6 @@
 ---
 title: "Alcor Signer"
-description: "A passkey wallet for Telos, WAX, XPR Network and Vaulta on its own origin: what it is, what a dApp gets, how a site gets listed, and where the integration guides are."
+description: "A passkey wallet for Telos, WAX, XPR Network and Vaulta on its own origin: what it is, what a dApp gets, and where the integration guides are. Any https site can use it."
 ---
 
 [Alcor Signer](https://sign.alcor.exchange) is a wallet in the browser. The key is a **passkey** on the person's
@@ -16,6 +16,7 @@ it was made for, and the chain checks that site inside every signature.
 <Cards>
   <Card title="WharfKit plugin" href="/alcor-signer/wharfkit-plugin" description="Connect your dApp: sign-in, transactions, errors, local development." />
   <Card title="New accounts" href="/alcor-signer/new-accounts" description="A new user with no account: your dApp opens it with keys from the Signer and Alcor's account factory." />
+  <Card title="Auto sign" href="/alcor-signer/auto-sign" description="Games and busy apps: the person lets your site sign actions on your contracts without a click." />
   <Card title="Prove an account" href="/alcor-signer/prove-account" description="Sign-In with Antelope: the person signs a message, you verify it on your server or in a contract." />
   <Card title="For AI agents" href="/alcor-signer/for-agents" description="What to use for which request, and the rules that keep the person's account safe." />
 </Cards>
@@ -26,7 +27,8 @@ it was made for, and the chain checks that site inside every signature.
 | --- | --- |
 | **Sign in** | The person picks one of their accounts in the Signer window. You get the account and its permission. |
 | **Keys for a new account** | For a new user, the Signer makes a passkey, shows its 24 words and gives you the public keys. Your dApp opens the account with them, through Alcor's [account factory](/alcor-signer/new-accounts), when it chooses. |
-| **Sign transactions** | You send actions; the Signer builds the transaction from its own nodes, shows it in plain words, and returns it signed. Every transaction opens the window and takes a click. |
+| **Sign transactions** | You send actions; the Signer builds the transaction from its own nodes, shows it in plain words, and returns it signed. Every transaction opens the window and takes a click, unless the person turned on Auto sign for your site. |
+| **Auto sign** | The person lets your site sign actions on your contracts without a click, for 1 day, 7 days or until they turn it off. See [Auto sign](/alcor-signer/auto-sign). |
 | **Prove an account** | The person signs a message with your statement (Sign-In with Antelope). Verify it on your server or in a contract to know who controls the account. |
 | **Networks** | Telos, WAX, XPR Network, Vaulta. |
 
@@ -37,23 +39,17 @@ What a dApp does **not** get, by design:
   and every `eosio.msig` action are refused for any app. The person changes their keys inside the Signer only.
 - **No accounts opened for you.** The Signer signs; your dApp onboards its new users and opens their accounts
   ([New accounts](/alcor-signer/new-accounts)).
-- **No Auto sign and no iframe.** Signing without a window is for Alcor's own trading app. A partner's site is
-  never framed and always gets the window.
+- **No iframe.** Your site is never framed: it always gets the Signer window.
 - **No resources.** Your dApp pays its own CPU and NET.
 
-## Get your site listed
+## Connect your site
 
-The Signer answers only the sites on its list. Requests from any other origin are ignored, and the plugin reports
-that the window *did not open in time, or does not accept requests from* your site.
+Any https site can use the Signer. There is nothing to register: install the
+[WharfKit plugin](/alcor-signer/wharfkit-plugin), add it to Session Kit, and your users sign in with their passkey.
+The window shows your site's address on every screen, so the person always knows who is asking.
 
-To get listed, **write to the Alcor team in Telegram, [t.me/alcorexchange](https://t.me/alcorexchange)**, with:
-
-- your exact origins: production and staging, with `https://` and the port if it is not 443
-  (`https://app.example.com`, `https://staging.example.com:8443`);
-- the networks you use and a line on what the dApp does.
-
-A local Signer for development answers `https://localhost:4000` without listing: see
-[local development](/alcor-signer/wharfkit-plugin#local-development).
+One passkey works on every site that uses the Signer. Someone who already made one, on Alcor or anywhere else,
+signs in to your site with it and does not get a second one.
 
 ## How it protects the person
 
@@ -74,4 +70,4 @@ A local Signer for development answers `https://localhost:4000` without listing:
 - [Alcor Signer](https://sign.alcor.exchange) and its [llms.txt](https://sign.alcor.exchange/llms.txt)
 - [WharfKit plugin on npm](https://www.npmjs.com/package/@alcorexchange/wallet-plugin-alcor-signer) and its [source](https://github.com/alcorexchange/wallet-plugin-alcor-signer)
 - [alcor-examples](https://github.com/alcorexchange/alcor-examples): opening an account for a user, proof verification on a backend and in a contract
-- [Alcor in Telegram](https://t.me/alcorexchange): listing, questions
+- [Alcor in Telegram](https://t.me/alcorexchange): questions

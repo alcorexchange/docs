@@ -16,7 +16,8 @@ This page is the map. Read the linked page before you write code: it describes t
 | "Sign a transfer / a trade / any action with Alcor Signer" | [Send a transaction](/alcor-signer/wharfkit-plugin#send-a-transaction) | `session.transact({ actions })` |
 | "Sign in with wallet", "prove the user owns the account", "sign a message", "verify a signature" | [Prove an account](/alcor-signer/prove-account) | `proveAccount`, then [`src/proof.ts`](https://github.com/alcorexchange/alcor-examples/blob/main/src/proof.ts) on the server |
 | "Check the proof in my contract" | [Verify in a contract](/alcor-signer/prove-account#verify-in-a-contract) | [`contract/msgproof.cpp`](https://github.com/alcorexchange/alcor-examples/blob/main/contract/msgproof.cpp) |
-| "It doesn't open", "did not open in time" | [Get your site listed](/alcor-signer#get-your-site-listed), [Errors](/alcor-signer/wharfkit-plugin#errors) | |
+| "Sign without a click", "game transactions", "auto approve" | [Auto sign](/alcor-signer/auto-sign) | `requestAutoSign` |
+| "It doesn't open", "did not open in time" | [Errors](/alcor-signer/wharfkit-plugin#errors) | Plugin 0.4.0 or later, https |
 | "Develop against a local Signer" | [Local development](/alcor-signer/wharfkit-plugin#local-development) | `SIGNER_ORIGINS.development` |
 
 The rest of Alcor (deposit addresses, bridge, account factory, light clients) is in
@@ -25,28 +26,29 @@ The rest of Alcor (deposit addresses, bridge, account factory, light clients) is
 ## Facts to get right
 
 - **Package:** `@alcorexchange/wallet-plugin-alcor-signer`, a WharfKit Session Kit wallet plugin, browser only.
-  `proveAccount` needs version 0.2.0 or later.
+  Use version 0.4.0 or later: the Signer answers no older one.
 - **Networks:** Telos, WAX, XPR Network, Vaulta (formerly EOS). Chain ids are on the
   [plugin page](/alcor-signer/wharfkit-plugin#set-up-session-kit). Nothing else: no EVM, no testnets.
-- **Origin:** the wallet is `https://sign.alcor.exchange`. It answers only listed sites.
+- **Origin:** the wallet is `https://sign.alcor.exchange`. It answers any https site, nothing to register.
 - **The Signer builds the transaction** (reference block, expiration, chain id) and returns it with the signatures.
   Session Kit's `allowModify` must stay on (the default).
 - **Refused:** context-free actions, transaction extensions, `delay_sec`, permission changes (`updateauth`,
   `deleteauth`, `linkauth`, `unlinkauth`, `canceldelay`, `setcode`, `setabi`, any `eosio.msig` action).
 - **No raw signing:** there is no API to sign bytes, a digest or an arbitrary string. A message is signed only as a
   Sign-In with Antelope proof, with the domain and chain id the Signer sets.
-- **Every transaction from a partner site opens the window** and takes a click. There is no way to sign silently.
+- **Every transaction opens the Signer window.** It takes a click, unless the person turned on
+  [Auto sign](/alcor-signer/auto-sign) for the site: then the window signs at once only actions on the contracts
+  the person allowed, never a transfer.
 - **The dApp pays its own CPU and NET.**
-- **The Signer signs; the dApp opens accounts.** `login` only signs in to an account the person has. For a new
-  user, `createAccountKeys` (plugin 0.3.0) gives the public keys, and the dApp opens the account with them through
-  the [account factory](/developers-api/account-factory), at a moment the dApp chooses.
+- **The Signer signs; the dApp opens accounts.** For a new user, `onNewAccount` (from the Log in window) or
+  `createAccountKeys` (at a moment the dApp chooses) gives the public keys, and the dApp opens the account with them
+  through the [account factory](/developers-api/account-factory). A dApp that opens none: the Signer sends the
+  person to open one on Alcor.
 
 ## Rules
 
-1. **Get the site listed first.** If the window never answers, the site is almost certainly not on the list. Tell the
-   user to write to the Alcor team in Telegram, [t.me/alcorexchange](https://t.me/alcorexchange), with the exact
-   origins: production and staging, with `https://` and the port. Do not look for a workaround: there is none, and
-   that is the point.
+1. **Ask for Auto sign only for your own contracts**, and only where a click per action is a real burden. Name the
+   contracts the person will see; never a token contract.
 2. **Never move money without the person's explicit yes**, in the Signer window, for that exact transaction. Do not
    build flows that hide what a transaction does or batch unrelated actions into it.
 3. **Never ask for a key, a seed or the 24 words.** The key is a passkey on the person's device and cannot be

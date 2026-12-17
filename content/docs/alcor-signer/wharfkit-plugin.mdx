@@ -1,18 +1,13 @@
 ---
 title: "WharfKit plugin"
-description: "Connect a dApp to Alcor Signer with WharfKit Session Kit: install, sign-in, transactions, what is refused, errors, pop-ups and local development."
+description: "Connect a dApp to Alcor Signer with WharfKit Session Kit: install, sign-in, new users, transactions, what is refused, errors, pop-ups and local development."
 ---
 
 Alcor Signer connects through [WharfKit Session Kit](https://wharfkit.com) as a wallet plugin,
 [`@alcorexchange/wallet-plugin-alcor-signer`](https://www.npmjs.com/package/@alcorexchange/wallet-plugin-alcor-signer).
 If your dApp already uses Session Kit with Anchor or another wallet, it is one more entry in `walletPlugins`.
 
-<Callout type="warn">
-
-Your site must be on the Signer's list first. Write to the Alcor team in Telegram,
-[t.me/alcorexchange](https://t.me/alcorexchange), with your exact origins. See [Get your site listed](/alcor-signer#get-your-site-listed).
-
-</Callout>
+Any https site can use it: nothing to register.
 
 ## Install
 
@@ -20,8 +15,8 @@ Your site must be on the Signer's list first. Write to the Alcor team in Telegra
 npm install @wharfkit/session @wharfkit/web-renderer @alcorexchange/wallet-plugin-alcor-signer
 ```
 
-Version 0.2.0 or later has [`proveAccount`](/alcor-signer/prove-account), 0.3.0 or later
-[`createAccountKeys`](/alcor-signer/new-accounts).
+Use version 0.4.0 or later: the Signer answers no older one. It has [`proveAccount`](/alcor-signer/prove-account),
+[`createAccountKeys`](/alcor-signer/new-accounts), `onNewAccount` and [`requestAutoSign`](/alcor-signer/auto-sign).
 
 ## Set up Session Kit
 
@@ -62,8 +57,15 @@ session.permission  // 'active'
 
 The Signer window opens; the person unlocks with their passkey and picks one of their accounts on that network
 (one passkey can hold several). The plugin then looks up which permission of that account holds the passkey and
-prefers `active`. A person with no account on the network is told so in the window, and `login` fails: open one
-for them first, see [New accounts](/alcor-signer/new-accounts).
+prefers `active`.
+
+Someone new gets a passkey and their 24 words in the same window. What happens next is up to your dApp:
+
+- **With `onNewAccount`** in the plugin's options, the window offers "Create account" and hands the new public keys to
+  your callback; the login ends quietly. Open the account with them and call `login` again.
+  See [New accounts](/alcor-signer/new-accounts#from-the-log-in-window).
+- **Without it**, the window sends the person to open an account on Alcor with the same passkey (WAX and Telos),
+  and then to log in to your site.
 
 Session Kit restores the session after a reload as usual; the plugin keeps only the passkey's public key.
 
@@ -114,14 +116,15 @@ Each account has a mode in the person's browser, and your dApp can neither read 
 
 - **Passkey**: every signature needs the passkey.
 - **Fast**: a browser key on the account signs with a button in the window, no Face ID.
-- **Auto** works only on Alcor's own trading app. On your site every transaction opens the window.
+- **Auto sign** for your site is the person's choice, asked for with [`requestAutoSign`](/alcor-signer/auto-sign).
+  Without it every transaction waits for a click.
 
 ## Errors
 
 | Error | Means | Do |
 | --- | --- | --- |
 | `SignerRejected` (class), e.g. `Rejected by the user`, `The Alcor Signer window was closed` | The person said no or closed the window | Nothing to report. Let them try again |
-| `Alcor Signer did not open in time, or does not accept requests from <origin>` | The window never answered: your origin is not listed, or the page did not load | Check the listing, then the network |
+| `Alcor Signer did not open in time, or does not accept requests from <origin>` | The window never answered: the page did not load, the site is not on https, or the plugin is older than 0.4.0 | Update the plugin, check https and the network |
 | `The browser blocked the Alcor Signer window. Allow pop-ups for this site.` | No pop-up and no WharfKit UI to ask for a click | Call `login` / `transact` from a click handler |
 | `Alcor Signer did not answer. Try again.` | The window loaded but gave no answer in 3 minutes | Retry |
 | `Alcor Signer returned other actions than the app asked to sign` | The signed transaction is not yours | Do not push; report it |
@@ -134,11 +137,16 @@ Each account has a mode in the person's browser, and your dApp can neither read 
 
 Safari opens a window only right after a click, and Session Kit may reach nodes before it calls the plugin. When
 the browser holds the window back, the plugin shows a button in the WharfKit dialog that opens it. Start `login`,
-`transact` and `proveAccount` from a click, and pass Session Kit's `ui` where you can.
+`transact`, `proveAccount` and `requestAutoSign` from a click, and pass Session Kit's `ui` where you can.
 
 ## Local development
 
-Run the Signer locally and point the plugin at it:
+The Signer answers any https origin, `https://localhost:<port>` included, so the plugin's defaults work from your dev
+server. Serve it over https (`mkcert localhost` gives a certificate). There is no testnet: every signature is a real
+transaction, so use a throwaway account with a small balance.
+
+To work against a Signer running on your machine ([alcor-signer](https://github.com/alcorexchange/alcor-signer),
+`yarn dev`), point the plugin at it:
 
 ```ts
 import { SIGNER_ORIGINS, WalletPluginAlcorSigner } from '@alcorexchange/wallet-plugin-alcor-signer'
@@ -146,15 +154,14 @@ import { SIGNER_ORIGINS, WalletPluginAlcorSigner } from '@alcorexchange/wallet-p
 new WalletPluginAlcorSigner({ signerOrigin: SIGNER_ORIGINS.development }) // https://sign.localhost:8443
 ```
 
-The local Signer answers one partner origin, `https://localhost:4000`: serve your dApp there over https. It signs
-on the real networks, with real accounts.
+A passkey made on the local Signer works only there.
 
 ## Checklist
 
-- [ ] Your production and staging origins are listed (Telegram, [t.me/alcorexchange](https://t.me/alcorexchange)).
+- [ ] Plugin 0.4.0 or later, and your site is on https.
 - [ ] `allowModify` is on.
 - [ ] No context-free actions, extensions or `delay_sec`.
 - [ ] New users get an account from your dApp ([New accounts](/alcor-signer/new-accounts)), when it is needed.
-- [ ] `login`, `transact`, `proveAccount` and `createAccountKeys` start from a click.
+- [ ] `login`, `transact`, `proveAccount`, `createAccountKeys` and `requestAutoSign` start from a click.
 - [ ] `SignerRejected` is handled as a cancel, not as a failure.
 - [ ] Your dApp pays its own CPU and NET.
