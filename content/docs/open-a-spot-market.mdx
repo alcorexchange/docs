@@ -1,14 +1,14 @@
 ---
 title: "How to open a spot market on Alcor"
-description: "Open an order book market for any token against USDT or USDC on Telos, WAX or XPR Network: one transaction, a 20 USDT or USDC fee, no approval. How to choose the lot and the price step without breaking the market."
+description: "Open an order book market for any token against USDT, USDC, XPR (on XPR Network) or WAX (on WAX): one transaction, a fee of about $20, no approval. How to choose the lot and the price step without breaking the market."
 ---
 
 **Anyone can open a spot market (an order book) for a token on Alcor.** It takes one transaction and a fee of
-**20 USDT or 20 USDC**, and nobody has to approve it. The market trades with limit orders, stop orders and swaps
+**20 USDT or 20 USDC** (or 15,000 XPR, or 6,500 WAX), and nobody has to approve it. The market trades with limit orders, stop orders and swaps
 from the moment the transaction is in a block.
 
 Spot markets anyone can open work today on **Telos, WAX and XPR Network**, against `USDT@wrap.alcor` or
-`USDC@wrap.alcor`. Vaulta has an order book with markets Alcor opened, but users can't open new ones there yet.
+`USDC@wrap.alcor`, and against the network's own coin on two of them: **XPR on XPR Network** and **WAX on WAX**. Vaulta has an order book with markets Alcor opened, but users can't open new ones there yet.
 
 ## Pool or spot market?
 
@@ -18,7 +18,7 @@ itself.
 | | Pool (AMM) | Spot market (order book) |
 | --- | --- | --- |
 | What it is | Liquidity in a price range; the pool trades against anyone | Limit orders that buyers and sellers place; stop orders |
-| Cost to open | Free; you put in the liquidity | 20 USDT or USDC, not refunded |
+| Cost to open | Free; you put in the liquidity | 20 USDT or USDC, 15,000 XPR or 6,500 WAX, not refunded |
 | Price at the start | You set it with the first position | No price until the first orders |
 | Trades the moment it opens | Yes, against your liquidity | When someone places orders: you, a market maker, traders |
 | Guide | [How to list a token](/list-a-token) | This page |
@@ -31,7 +31,8 @@ You need:
 
 * the token on its contract, with its exact **symbol and number of decimals**: the supply on the token contract
   shows them, e.g. `1000000.0000 ABC` means 4 decimals;
-* an account on the same network holding **20 USDT or 20 USDC** of `wrap.alcor` (the bridge delivers them);
+* an account on the same network holding the fee in the quote you choose: **20 USDT or 20 USDC** of `wrap.alcor` (the
+  bridge delivers them), **15,000 XPR** on XPR Network or **6,500 WAX** on WAX;
 * the token's current price in dollars, to choose the lot and the price step.
 
 You do not need RAM for the market itself: the contract pays for the market's rows. Every order you leave in the
@@ -39,16 +40,26 @@ book takes about 500 bytes of your own RAM. The Alcor app buys RAM inside your t
 
 ## 1. Choose the quote
 
-The quote is what your token is priced in. Each network accepts these, each with 6 decimals:
+The quote is what your token is priced in, and what the fee is paid in. Each network accepts these:
 
-| Network | `quote_id` of USDC | `quote_id` of USDT | Fee | Smallest order |
-| --- | --- | --- | --- | --- |
-| Telos | `1` | `2` | 20 | 1 USDC or USDT |
-| WAX | `4` | `2` | 20 | 1 USDC or USDT |
-| XPR Network | `3` | `4` | 20 | 1 USDC or USDT |
+| Network | Quote | `quote_id` | Decimals | Fee | Smallest order |
+| --- | --- | --- | --- | --- | --- |
+| Telos | `USDC@wrap.alcor` | `1` | 6 | 20 USDC | 1 USDC |
+| Telos | `USDT@wrap.alcor` | `2` | 6 | 20 USDT | 1 USDT |
+| WAX | `WAX@eosio.token` | `1` | 8 | 6,500 WAX | 50 WAX |
+| WAX | `USDT@wrap.alcor` | `2` | 6 | 20 USDT | 1 USDT |
+| WAX | `USDC@wrap.alcor` | `4` | 6 | 20 USDC | 1 USDC |
+| XPR Network | `XPR@eosio.token` | `1` | 4 | 15,000 XPR | 100 XPR |
+| XPR Network | `USDC@wrap.alcor` | `3` | 6 | 20 USDC | 1 USDC |
+| XPR Network | `USDT@wrap.alcor` | `4` | 6 | 20 USDT | 1 USDT |
 
-The live list is the `quotes` table of `book.alcor` (`token_id`, `listing_fee` and `min_notional` in minimal units),
-and its token ids are in the `tokens` table. A pair has one market: if `ABC/USDT` exists, `ABC/USDC` is still free.
+**Which one?** Take the coin your holders already have. A community token on XPR Network or WAX usually trades against
+XPR or WAX; a stablecoin quote keeps the price steady in dollars.
+
+The fees in XPR and WAX are set to about $20 and Alcor adjusts them when the coin's price moves, so read them before you
+send. The live list is the `quotes` table of `book.alcor` (`token_id`, `listing_fee` and `min_notional` in minimal units),
+and its token ids are in the `tokens` table. A pair has one market: if `ABC/USDT` exists, `ABC/USDC` and
+`ABC/XPR` are still free.
 
 ## 2. Choose the lot and the price step: check twice
 
@@ -57,19 +68,20 @@ smaller.** A wrong lot makes the market untradeable and keeps the pair taken. Bo
 integers, never in tokens or dollars.
 
 * **`lot_size`** is how many minimal units of your token one lot is. Orders trade whole lots only.
-* **`tick_size`** is the price step, in minimal units of the quote per lot. Use **`1`**.
+* **`tick_size`** is the price step, in minimal units of the quote per lot. It depends on the quote's decimals: **`1`**
+  for USDT and USDC, **`10`** for XPR, **`50000`** for WAX.
 
-The price in the book is the price of **one lot** in minimal units of the quote. One tick of `1` moves it by
-`1 / price of a lot`. Aim for a lot worth **$0.01 to $0.02**: then a lot costs 10,000 to 20,000 units of a
+The price in the book is the price of **one lot** in minimal units of the quote. One tick moves it by
+`tick_size / price of a lot`. Aim for a lot worth **$0.01 to $0.02**: then a lot costs 10,000 to 20,000 units of a
 6-decimal quote, and a tick of `1` is a step of 0.5 to 1 basis point (0.005 to 0.01%).
 
 **The recipe:**
 
 1. Lot in tokens = 0.015 ÷ token price in dollars. Round it to 1, 2 or 5 times a power of ten.
 2. `lot_size` = lot in tokens × 10^decimals. It must be a whole number; if it isn't, take a bigger lot.
-3. `tick_size` = `1`.
-4. **Check:** price of a lot = token price × lot in tokens × 1,000,000. It should be about 10,000 to 20,000.
-   The step is 1 ÷ that number.
+3. `tick_size` = `1` for USDT and USDC, `10` for XPR, `50000` for WAX.
+4. **Check:** price of a lot = token price in the quote × lot in tokens × 10^(decimals of the quote). The step is
+   `tick_size` ÷ that number, and it should be about 0.5 to 2 basis points (0.00005 to 0.0002).
 
 **Examples (quote USDT or USDC, 6 decimals):**
 
@@ -81,6 +93,17 @@ The price in the book is the price of **one lot** in minimal units of the quote.
 | $0.0000015 | 8 | 10,000 tokens | `1000000000000` | $0.015 | 15,000 | `1` | 0.7 bp |
 | $1,450 | 8 | 0.00001 token | `1000` | $0.0145 | 14,500 | `1` | 0.7 bp |
 
+**Examples (quote XPR, 4 decimals, at $0.00134; quote WAX, 8 decimals, at $0.0031):**
+
+| Quote | Token price | Decimals | Lot | `lot_size` | Price of a lot | `tick_size` | Step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| XPR | 14.4 XPR ($0.019) | 4 | 1 token | `10000` | 14.4 XPR = 144,000 | `10` | 0.7 bp |
+| XPR | 0.05 XPR ($0.000067) | 4 | 200 tokens | `2000000` | 10 XPR = 100,000 | `10` | 1 bp |
+| WAX | 0.55 WAX ($0.0017) | 4 | 10 tokens | `100000` | 5.5 WAX = 550,000,000 | `50000` | 0.9 bp |
+
+The dollar value of XPR and WAX moves, and with it the lot's. That is fine: the lot only has to stay small next to an
+order and large next to a tick.
+
 **Mistakes that break a market:**
 
 | Mistake | What happens |
@@ -88,6 +111,7 @@ The price in the book is the price of **one lot** in minimal units of the quote.
 | `lot_size: 1` meant as "one token" (4 decimals) | A lot is 0.0001 token. At $0.05 it is worth 5 units, and one tick moves the price by 20%. Nobody can trade near the real price |
 | `lot_size` far too small in general | The price of a lot is a few units, so the price steps are huge. Alcor can't make a lot bigger: the market has to be closed |
 | `tick_size` in dollars or tokens, e.g. `100` for "0.0001" | With a lot worth 10,000 units, a tick of 100 is a 1% step |
+| `tick_size: 1` with WAX as the quote | The step is a hundred-thousandth of a basis point: anyone jumps ahead of your order for nothing |
 | A lot worth dollars instead of cents | Orders smaller than a lot are impossible, and a swap returns what doesn't fill a whole lot. Alcor can split a too-big lot later, so a lot a little too big is the safer error |
 | The wrong number of decimals in the symbol | The transaction fails with `no such token on that contract` |
 
@@ -98,8 +122,8 @@ When unsure, pick the bigger lot of the two you are choosing between, and ask in
 
 One transaction with two actions, signed by your account:
 
-1. **The fee**: transfer 20 USDT or USDC to `book.alcor`. It lands on your balance inside the exchange. Skip it if
-   that balance already holds 20.
+1. **The fee**: transfer it in the quote (step 1) to `book.alcor`: 20 USDT or USDC, 15,000 XPR or 6,500 WAX. It lands
+   on your balance inside the exchange. Skip it if that balance already holds the fee.
 2. **`newmarket`** on `book.alcor`: it takes the fee from that balance and opens the market.
 
 | `newmarket` field | Value |
@@ -132,6 +156,29 @@ Example: TLOS/USDT on Telos, TLOS at $0.011.
 }
 ```
 
+The same against XPR on XPR Network, for a token with 4 decimals at 14.4 XPR. XPR and WAX are on `eosio.token`, not
+`wrap.alcor`:
+
+```json
+{
+  "actions": [
+    {
+      "account": "eosio.token", "name": "transfer",
+      "authorization": [{ "actor": "youraccount", "permission": "active" }],
+      "data": { "from": "youraccount", "to": "book.alcor", "quantity": "15000.0000 XPR", "memo": "listing fee" }
+    },
+    {
+      "account": "book.alcor", "name": "newmarket",
+      "authorization": [{ "actor": "youraccount", "permission": "active" }],
+      "data": {
+        "owner": "youraccount", "base_contract": "yourtoken", "base_sym": "4,ABC",
+        "quote_id": 1, "lot_size": 10000, "tick_size": 10
+      }
+    }
+  ]
+}
+```
+
 Send it from any wallet that signs custom actions (Anchor, WebAuth, a block explorer's contract page), with
 `cleos -u <node> push transaction '<the JSON>' -p youraccount@active`, or with the SDK:
 
@@ -157,7 +204,8 @@ const tx = [
   Alcor's site shows it a few minutes later, at
   `https://alcor.exchange/v/<network>/spot/<base>_<quote>?book=v2`, where each side is `<symbol>-<contract>` in
   lower case: `tlos-eosio.token_usdt-wrap.alcor`.
-* Place the first orders, or bring a market maker. Each order or stop order is worth at least 1 USDT or USDC.
+* Place the first orders, or bring a market maker. Each order or stop order is worth at
+  least the smallest order of its quote (step 1).
 * Add the logo and description with one pull request, as for a pool:
   [step 2 of How to list a token](/list-a-token#2-add-the-logo-and-description).
 
@@ -168,7 +216,8 @@ const tx = [
 * **No trading fees**: maker and taker pay 0.
 * **Stop orders are immediate-or-cancel**: when one fires, it fills what it can at once and the rest is cancelled.
   It never stays in the book.
-* **Your token can't be named USDT or USDC**, from any contract: it would pass for the stablecoin.
+* **Your token can't be named like a quote of its network**, from any contract: USDT or USDC anywhere, XPR on XPR
+  Network, WAX on WAX. It would pass for the real one.
 * **Alcor can correct the market**: split the lot, change the price step, pause it, or close a market nobody can
   trade in and reopen the pair.
 * Opening a market is not an endorsement. Tell your community the exact `SYMBOL@contract`: anyone can create a token
@@ -182,7 +231,7 @@ const tx = [
 | `market already exists` | The pair has a market; trade there or pick the other quote |
 | `quote token not accepted` | Wrong `quote_id` for this network: see step 1 |
 | `no such token on that contract` | Wrong contract, symbol or number of decimals |
-| `the base cannot be named like a quote token` | The token is named USDT or USDC |
+| `the base cannot be named like a quote token` | The token is named USDT or USDC, or XPR on XPR Network, or WAX on WAX |
 | `lot_size out of range`, `tick_size out of range` | Zero, or more than 9,223,372,036,854,775,807 |
 | `paused:trade`, `paused:deposit` | Trading is paused, or deposits of this token are |
 
@@ -192,10 +241,10 @@ This page as Markdown: [llms.mdx/open-a-spot-market/content.md](https://docs.alc
 The contract reference is the [book.alcor README](https://github.com/alcorexchange/orderbook) and the SDK is
 [@alcorexchange/orderbook-sdk](https://www.npmjs.com/package/@alcorexchange/orderbook-sdk).
 
-* Read the token's decimals from its contract's `stat` table and the accepted quotes from `book.alcor`'s `quotes`
-  table; never assume them.
+* Read the token's decimals from its contract's `stat` table and the accepted quotes, their fees and smallest orders from
+  `book.alcor`'s `quotes` table; never assume them. The XPR and WAX fees change with the price.
 * Compute `lot_size` and `tick_size` with the recipe in step 2 and **show the owner the lot in tokens and dollars,
-  the price of a lot and the step in basis points before anything is signed.** The lot, the step and the 20 USDT
+  the price of a lot and the step in basis points before anything is signed.** The lot, the step and the
   fee are the owner's decision. The market can't be undone by the owner.
 * Dry-run first: `compute_transaction` on a node runs the transaction without sending it and returns the contract's
   error, if any.
