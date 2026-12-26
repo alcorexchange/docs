@@ -276,6 +276,51 @@ a contract can make too: [from Telos](#withdraw-from-telos), or [from WAX, XPR o
 through the hop on Telos. In and out together, your app lives on one
 chain and its users on any.
 
+### Watch the addresses yourself
+
+With many users you do not have to register every address. Compute them, watch them with your own node or indexer,
+and tell the bridge only when one is paid. There is no limit on addresses that hold nothing, and the deposit goes
+the moment you tell of it.
+
+[`@alcorexchange/bridge-sdk`](https://www.npmjs.com/package/@alcorexchange/bridge-sdk) computes them on every
+network, in the browser or on a server:
+
+```ts
+import { createBridge } from '@alcorexchange/bridge-sdk'
+
+const bridge = createBridge()
+const to = { chain: 'wax', account: 'yourproject', memo: 'user-42' }
+
+const address = await bridge.ownDepositAddress({ to, on: 'bsc' })
+
+// your watcher saw money there
+const { accepted, reason, id } = await bridge.depositArrived({ address, on: 'bsc', to })
+```
+
+Without the SDK the second call is plain HTTP:
+
+```shell
+curl -X POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses/forward \
+  -H 'content-type: application/json' \
+  -d '{ "address": "<the address>", "on": "bsc",
+        "chain": "wax", "to": "yourproject", "memo": "user-42" }'
+```
+
+The bridge reads the balance itself, so nothing you say is taken on trust, and forwards it when it is enough:
+`accepted: true` and the `id` to follow. Otherwise `reason` says why: nothing there yet, under the minimum.
+`found` lists what it saw, with the `min` of each token.
+
+* **Store `chain`, `to` and `memo` with every address.** They cannot be read back from it.
+* **Tell within 6 hours of the deposit.** Repeating is safe. Until you tell, the money waits at the address.
+* **Try each new `to` once before showing addresses.** "Nothing there yet" means the bridge pays that account; an
+  account it does not pay is refused with `400`. One try covers every memo.
+* **Not computed beforehand:** addresses that pay out on Solana or Tron (the fee of the day is part of them) and
+  addresses on NEAR. Ask the API for those.
+* 60 calls a minute that find nothing, from one client.
+
+On a page with one address open, `bridge.waitForDeposit({ address, on, to })` does the watching too: it reads the
+balances on a public node of that network, or on yours with `createBridge({ nodes })`.
+
 ### Addresses that do more
 
 * **Create an account.** An address whose first deposit creates `<nick>.ac` on Telos for a user with no wallet:

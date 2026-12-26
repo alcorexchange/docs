@@ -36,9 +36,10 @@ An app on Telos, WAX, XPR Network or Vaulta can take money from Ethereum, BNB Sm
 1. \`POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses\` with \`{ "chain": "wax", "to": "<your account or contract>", "memo": "<user or order id>", "on": "bsc" }\` answers a permanent address for that user on that network. Show it with the token's \`least\` as the minimum.
 2. What the user sends there is paid out as an ordinary \`transfer\` from \`bridge.alcor\` with that memo. An account reads its history; a contract gets it in \`on_notify\`, checks the sender and the token contract, and credits, sells, stakes or opens a position. Never fail that transfer: book it first, act in a second action.
 3. To send money out to any chain, transfer the bridge's token to \`bridge.alcor\` with the destination in the memo. The memo differs between Telos and the other three networks: copy it from the guide.
-4. A user with no account at all: an address whose first deposit creates one.
+4. Many users: compute the addresses with \`@alcorexchange/bridge-sdk\` (or keep the ones the API gave), watch them yourself, and call \`POST /v1/deposit-addresses/forward\` when one is paid. Nothing is registered before that.
+5. A user with no account at all: an address whose first deposit creates one.
 
-Guide: ${markdown('api/bridge')} (Deposit addresses, Any logic on a deposit, Withdraw from Telos). Accounts: ${markdown('developers-api/account-factory')}. Examples 01–08 and \`contract/payments.cpp\` in https://github.com/alcorexchange/alcor-examples.
+Guide: ${markdown('api/bridge')} (Deposit addresses, Any logic on a deposit, Watch the addresses yourself, Withdraw from Telos). Accounts: ${markdown('developers-api/account-factory')}. Examples 01–08 and \`contract/payments.cpp\` in https://github.com/alcorexchange/alcor-examples.
 
 ## Trade from code and run a bot
 
