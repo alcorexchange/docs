@@ -31,7 +31,7 @@ Spot trades the account took part in, as buyer or seller, newest first.
 **Example**
 
 ```shell
-curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/deals?limit=1"
+curl "https://wax.alcor.exchange/api/v2/account/youraccount/deals?limit=1"
 ```
 
 ```json
@@ -45,7 +45,7 @@ curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/deals?limit=1"
     "ask": 1148.4228,
     "bid": 309.95930066,
     "asker": "jjrbg.wam",
-    "bidder": "alcordexfund",
+    "bidder": "youraccount",
     "time": "2026-10-03T03:55:10.500Z"
   }
 ]
@@ -75,14 +75,14 @@ Open AMM liquidity positions of the account, with their value and fees.
 **Example**
 
 ```shell
-curl https://wax.alcor.exchange/api/v2/account/alcordexfund/positions
+curl https://wax.alcor.exchange/api/v2/account/youraccount/positions
 ```
 
 ```json
 [
   {
     "id": 152287,
-    "owner": "alcordexfund",
+    "owner": "youraccount",
     "pool": 12397,
     "tickLower": -100,
     "tickUpper": 100,
@@ -123,7 +123,7 @@ Liquidity events of the account's positions (deposits, withdrawals and fee colle
 **Example**
 
 ```shell
-curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/positions-history?limit=1"
+curl "https://wax.alcor.exchange/api/v2/account/youraccount/positions-history?limit=1"
 ```
 
 ```json
@@ -132,7 +132,7 @@ curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/positions-history?l
     "_id": "6acdedec428d9e14968e17b8",
     "id": 152287,
     "pool": 12397,
-    "owner": "alcordexfund",
+    "owner": "youraccount",
     "type": "burn",
     "tokenA": 918.880068,
     "tokenB": 1077.024205,
@@ -177,7 +177,7 @@ AMM swaps the account sent or received, newest first.
 **Example**
 
 ```shell
-curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/swap-history?limit=1"
+curl "https://wax.alcor.exchange/api/v2/account/youraccount/swap-history?limit=1"
 ```
 
 ```json
@@ -186,7 +186,7 @@ curl "https://wax.alcor.exchange/api/v2/account/alcordexfund/swap-history?limit=
     "_id": "6acd57da428d9e14961928bf",
     "pool": 12501,
     "trx_id": "71d2fced1fe31e5b4219e4abe79a2cc4a4161a0ae8ea87dc9b73901b39a85195",
-    "sender": "alcordexfund",
+    "sender": "youraccount",
     "sqrtPriceX64": "138046174607188499",
     "totalUSDVolume": 5.5362025,
     "tokenA": 1000,

@@ -254,6 +254,28 @@ Limits to plan for: each network's `least` and `max`, 20 new addresses an hour f
 it for your server), and a memo of 1–64 characters. A swapping address takes no memo. The whole flow, with a
 compiled contract and an invoice script: [alcor-examples](https://github.com/alcorexchange/alcor-examples).
 
+### Any logic on a deposit
+
+A payout to a contract is a `transfer` it is notified of, with your memo in it. So a deposit can start anything
+your contract does. The user only sends coins, from a wallet or an exchange, on a network they already use.
+
+| Your app | `to` | `memo` | On the payout |
+| --- | --- | --- | --- |
+| Game, casino, marketplace | Your contract | The player's id | Credit the balance |
+| Shop, subscription, tickets | Your contract or account | The order id | Mark it paid, hand over the goods |
+| Vault, lending, staking | Your contract | The user's id | Open or grow their position |
+| Token sale | Your contract | The buyer's id | Book the allocation |
+| Exchange, custodian | Your account | The user's id | Credit it from your history reader |
+
+To act on the money rather than only record it, keep two steps: write the payment down in `on_notify`, then do
+the rest (swap it on `swap.alcor`, buy, stake) in an action of its own that your backend or anyone calls. If that
+second step fails, the payment is still booked and can be tried again; if `on_notify` fails, the payout goes back.
+
+**Sending money out** to another chain is one transfer to `bridge.alcor` with the destination in the memo, which
+a contract can make too: [from Telos](#withdraw-from-telos), or [from WAX, XPR or Vaulta](#deposit-from-wax-xpr-or-vaulta)
+through the hop on Telos. In and out together, your app lives on one
+chain and its users on any.
+
 ### Addresses that do more
 
 * **Create an account.** An address whose first deposit creates `<nick>.ac` on Telos for a user with no wallet:
@@ -360,7 +382,7 @@ In the popup the user's existing Alcor session and wallet connection carry over.
   "to_chain": "wax",
   "token": "USDC",
   "amount": "50",
-  "sender": "0x285202c8db763db06ab42e0705104cb7919ef95e",
+  "sender": "0x5b38da6a701c568545dcfcb03fcb875f56beddc4",
   "recipient": "alice.wam",
   "partner": "mygame",
   "embed": "iframe",
@@ -451,9 +473,9 @@ curl "https://telos.alcor.exchange/api/bridge/v1/hops?party=alice.wam"
   "key": "d:1:12",
   "status": "delivered",
   "progress": { "stage": "Arrived on WAX", "percent": 100, "etaSeconds": null },
-  "from": { "chain": "mainnet", "address": "0x285202c8db763db06ab42e0705104cb7919ef95e" },
+  "from": { "chain": "mainnet", "address": "0x5b38da6a701c568545dcfcb03fcb875f56beddc4" },
   "to": { "chain": "wax", "recipient": "alice.wam" },
-  "back": { "chain": "mainnet", "recipient": "0x285202c8db763db06ab42e0705104cb7919ef95e" },
+  "back": { "chain": "mainnet", "recipient": "0x5b38da6a701c568545dcfcb03fcb875f56beddc4" },
   "memo": null,
   "deposit": { "symbol": "USDC", "amount": "50000000", "precision": 6, "src_tx": "0x0af8…2917" }
 }
@@ -609,7 +631,7 @@ cleos -u https://wax.greymass.com push action wrap.alcor transfer \
 
 # 100 USDC from WAX to an address on BNB Smart Chain, delivered by the courier
 cleos -u https://wax.greymass.com push action wrap.alcor transfer \
-  '["bob.wam", "bridge.alcor", "100.000000 USDC", "hop.alcor:56:0x285202c8db763db06ab42e0705104cb7919ef95e:<fee>|1181148696416462999:bob.wam"]' -p bob.wam
+  '["bob.wam", "bridge.alcor", "100.000000 USDC", "hop.alcor:56:0x5b38da6a701c568545dcfcb03fcb875f56beddc4:<fee>|1181148696416462999:bob.wam"]' -p bob.wam
 ```
 
 A plain transfer to `bridge.alcor` on that chain. The token is the route's
@@ -624,7 +646,7 @@ A plain transfer to `bridge.alcor` on that chain. The token is the route's
 ```shell
 # 50 USDT from Telos to an Ethereum address
 cleos -u https://mainnet.telos.net push action wrap.alcor transfer \
-  '["alice", "bridge.alcor", "50.000000 USDT", "1:0x285202c8db763db06ab42e0705104cb7919ef95e"]' -p alice
+  '["alice", "bridge.alcor", "50.000000 USDT", "1:0x5b38da6a701c568545dcfcb03fcb875f56beddc4"]' -p alice
 
 # 10 WAX from Telos to the WAX account bob.wam
 cleos -u https://mainnet.telos.net push action wrap.alcor transfer \

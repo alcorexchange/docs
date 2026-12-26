@@ -29,6 +29,17 @@ Guides that say to send 3 EOS to \`eostokensdex\` with a \`new_market\` memo, or
 
 A verified listing (Alcor's trusted list, so the token's value counts in balances) and a bridge route for a token from Ethereum, BNB Smart Chain, Polygon, TON, NEAR or Sui are requests to the team, through the form at https://alcor.exchange/list.
 
+## Take deposits from any chain into an app
+
+An app on Telos, WAX, XPR Network or Vaulta can take money from Ethereum, BNB Smart Chain, Polygon, Base, TON, Sui and Solana, from a wallet or straight from an exchange, and run any logic on it. No API key, no contract on the other chains, no keys to keep.
+
+1. \`POST https://telos.alcor.exchange/api/bridge/v1/deposit-addresses\` with \`{ "chain": "wax", "to": "<your account or contract>", "memo": "<user or order id>", "on": "bsc" }\` answers a permanent address for that user on that network. Show it with the token's \`least\` as the minimum.
+2. What the user sends there is paid out as an ordinary \`transfer\` from \`bridge.alcor\` with that memo. An account reads its history; a contract gets it in \`on_notify\`, checks the sender and the token contract, and credits, sells, stakes or opens a position. Never fail that transfer: book it first, act in a second action.
+3. To send money out to any chain, transfer the bridge's token to \`bridge.alcor\` with the destination in the memo. The memo differs between Telos and the other three networks: copy it from the guide.
+4. A user with no account at all: an address whose first deposit creates one.
+
+Guide: ${markdown('api/bridge')} (Deposit addresses, Any logic on a deposit, Withdraw from Telos). Accounts: ${markdown('developers-api/account-factory')}. Examples 01–08 and \`contract/payments.cpp\` in https://github.com/alcorexchange/alcor-examples.
+
 ## Trade from code and run a bot
 
 Runnable scripts for each step are in https://github.com/alcorexchange/alcor-examples (10–17: markets, swap, limit orders, account, live book, market maker, trade key, stops and OCO); they dry-run every transaction on a node, with no key, before anything is sent. In Claude Code: \`/plugin marketplace add alcorexchange/alcor-examples\`, then \`/plugin install alcor@alcor-examples\`.
