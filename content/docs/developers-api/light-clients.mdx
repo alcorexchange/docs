@@ -70,9 +70,10 @@ curl -s https://telos.greymass.com/v1/chain/get_table_rows \
 
 | Chain | Where | How to ask | Root |
 | --- | --- | --- | --- |
-| Ethereum | `TelosLightClient` `0xd6716330ce88b83b4d35b516e5b0abc2536c5651` | `trustedRoots(bytes32) returns (bool)` | Telos `finality_mroot` |
-| BNB Smart Chain | `TelosLightClient` `0x9ffbd7e850aca88141591fc2528c6091e162ce0a` | `trustedRoots(bytes32)` | the same |
-| Polygon | `TelosLightClient` `0x19282e8768062c090f1bf01c6f2c6e5d36fa7d54` | `trustedRoots(bytes32)` | the same |
+| Ethereum | `TelosLightClient` `0xbff391a0ef0ab7382757638d396ef6db9c6d2ac5` | `trustedRoots(bytes32) returns (bool)` | Telos `finality_mroot` |
+| BNB Smart Chain | `TelosLightClient` `0x60fd02c7eb5d16f1e54ff36acb6bf609d4fb8a5d` | `trustedRoots(bytes32)` | the same |
+| Polygon | `TelosLightClient` `0x6c2ad1dc18e4ed3a52a8c2da3414871bc0faf94e` | `trustedRoots(bytes32)` | the same |
+| Base | `TelosLightClient` `0x3e115b159fdb59b31d749fab9a08a2079050817b` | `trustedRoots(bytes32)` | the same |
 | WAX, XPR Network | `tls.lc.alcor` | table `blocks`, key `block_num` | `finality_mroot` |
 | Vaulta | `tls.lc.alcor` | table `blocks`, key `block_num` | `finality_mroot` |
 
@@ -183,14 +184,15 @@ root at or after its block, however old. Three steps, the way the bridge's own w
 
 The paths come from Telos itself: action receipts from a node's state history or traces, the finality tree from
 every block's finality leaf. Any root newer than your block will do. Roots are written when someone needs one:
-bridge withdrawals write them, and anyone can with `submitRoot` (a Telos block's finality inputs and its
-finalizers' signature; the contract checks the signature against the finalizer policy it holds).
+bridge withdrawals write them, and anyone can with `submitRoot`: a Telos block's finality inputs, those of the
+block it claims, and its finalizers' signature. The contract checks the signature against the finalizer policy it
+holds and trusts the root of the claimed block.
 
 ## How long it stays provable
 
 | Direction | Limit |
 | --- | --- |
-| Telos → Ethereum, BSC, Polygon | None. A newer root proves any older block. Roots on EVM are never pruned |
+| Telos → Ethereum, BSC, Polygon, Base | None. A newer root proves any older block. Roots on EVM are never pruned |
 | Telos → WAX, XPR, Vaulta | None, the same way. Rows are erased 30 days behind the newest, and a newer one proves older blocks |
 | Vaulta → Telos | None: Vaulta runs Savanna too |
 | Ethereum → Telos | Prove within **30 days**: `proveroot` refuses a committee signature older than that, and the walk from a fresh header back to an old block is not built yet |

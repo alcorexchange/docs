@@ -564,16 +564,16 @@ Do not hardcode addresses in a bot. Read them from <code>GET /v1/chains</code> (
 | Chain | Contract | Address | What it is |
 | --- | --- | --- | --- |
 | Ethereum | `AlcorVault` | `0x3e447d533321ad6a8412f97034ac295a9ff8d858` | Deposits in, withdrawals paid out |
-| Ethereum | `AlcorWithdrawals` | `0xb0a50dd6d0be3bfc089e0f92fa4605bb495584cd` | Verifies a withdrawal proof and tells the vault to pay |
-| BSC | `AlcorVault`, `AlcorWithdrawals` | `0x53f18eaa8bf8099b5ba21bb7e11ed311b677690e`, `0xef672a458d71d170edd2f2735da2dd5ebc8278b8` | The same contracts. BNB is native |
-| Polygon | `AlcorVault`, `AlcorWithdrawals` | `0x15bbd21148f98c4daeb30450eb05666f7859993d`, `0x46b078ae68fe63b647879d9267c5233fb2c2a532` | The same contracts. POL is native |
-| Base | `AlcorVault`, `AlcorWithdrawals` | `0x94dc60fe5074dccecdb01ce14bcd79a27b25b995`, `0xfa5b5d272f4fd0b685b1068af61ef5fe9aae04f4` | The same contracts. ETH is native |
+| Ethereum | `AlcorWithdrawals` | `0x2437458ba9501eaa3f94d23c331f7e5f1af42d22` | Verifies a withdrawal proof and tells the vault to pay |
+| BSC | `AlcorVault`, `AlcorWithdrawals` | `0x53f18eaa8bf8099b5ba21bb7e11ed311b677690e`, `0xff2c462b86b54a47d7192d0e90d3d4045a097e2c` | The same contracts. BNB is native |
+| Polygon | `AlcorVault`, `AlcorWithdrawals` | `0x15bbd21148f98c4daeb30450eb05666f7859993d`, `0xb3197c81cfc05fb6b34bcc4a26241f0d70777cba` | The same contracts. POL is native |
+| Base | `AlcorVault`, `AlcorWithdrawals` | `0x94dc60fe5074dccecdb01ce14bcd79a27b25b995`, `0x14d2f5e6e4686cf740a34f76362eed7b4ba97c8b` | The same contracts. ETH is native |
 | Telos | `bridge.alcor` |  | The ledger: credits deposits, opens withdrawals |
 | Telos | `wrap.alcor` |  | Every bridged token on Telos |
 | Telos | `hop.alcor` |  | Carries a transfer between two chains through Telos |
 | WAX, XPR, Vaulta | `bridge.alcor` |  | The vault: holds the chain's coin, mints and burns the mirrors |
 | WAX, XPR, Vaulta | `wrap.alcor` |  | Mirror tokens: USDC, USDT, ETH, and BNB, POL where listed |
-| Sui | vault | `0x9ed73de17914b0c146f0699774e014c4b529b55a65fedc9f4a5a521152ec682a` | Package `0x959e269b63de523d759e6b0ea57a963207f7aab07cfc28d4623daf557f80655c` |
+| Sui | vault | `0x9ed73de17914b0c146f0699774e014c4b529b55a65fedc9f4a5a521152ec682a` | Package `0xc3b1ea5a0b463d668dd54a4e6db5e3471d90ea1e1b6a4d9714081ba1f33f46e8` |
 | NEAR | vault | `alcor-bridge.near` |  |
 | TON | vault | `0:35f5af9bc4e525499c8930a24cdb7c5f2eea36c5bdc0a48846dd03d8509075c7` |  |
 | Solana | program | `3YktyyBix3XjnVGvrViuUGfhD5GCjMz48sRB3UxCf2RM` | Mints are base58 and case-sensitive |
@@ -755,7 +755,7 @@ import { Contract } from 'ethers'
 
 const withdrawalsAbi = [
   'function release((uint64 id, uint64 domain, address token, address recipient, uint64 amount, uint64 deadline, uint64 fee, bytes memo, uint64 recvSequence, bytes32 witness, bytes32[] actionSiblings, uint256 actionPath, bytes32 actionMroot, uint32 majorVersion, uint32 minorVersion, uint32 blockNum, uint32 timestamp, uint32 parentTimestamp, bytes32 finalityDigest, bytes32[] treeSiblings, uint256 treePath, bytes32 finalityMroot) p)',
-  'function submitAndRelease((uint32 majorVersion, uint32 minorVersion, uint32 activeGeneration, uint32 lastPendingGeneration, bytes32 finalityMroot, bytes32 lastPendingPolicyDigest, uint32 lastPendingPolicyStart, bytes32 reversibleBlocksMroot, uint32 qcClaimBlockNum, bytes32 qcClaimFinalityDigest, uint32 qcClaimTimestamp, uint32 timestamp, bytes32 baseDigest) f, bytes bits, bytes signature, bytes32[] policyKeys, (bytes policy, bytes bits, bytes signature) pending, (uint64 id, uint64 domain, address token, address recipient, uint64 amount, uint64 deadline, uint64 fee, bytes memo, uint64 recvSequence, bytes32 witness, bytes32[] actionSiblings, uint256 actionPath, bytes32 actionMroot, uint32 majorVersion, uint32 minorVersion, uint32 blockNum, uint32 timestamp, uint32 parentTimestamp, bytes32 finalityDigest, bytes32[] treeSiblings, uint256 treePath, bytes32 finalityMroot) p)',
+  'function submitAndRelease((uint32 majorVersion, uint32 minorVersion, uint32 activeGeneration, uint32 lastPendingGeneration, bytes32 finalityMroot, bytes32 lastPendingPolicyDigest, uint32 lastPendingPolicyStart, bytes32 reversibleBlocksMroot, uint32 qcClaimBlockNum, bytes32 qcClaimFinalityDigest, uint32 qcClaimTimestamp, uint32 timestamp, bytes32 baseDigest) f, (uint32 majorVersion, uint32 minorVersion, uint32 activeGeneration, uint32 lastPendingGeneration, bytes32 finalityMroot, bytes32 lastPendingPolicyDigest, uint32 lastPendingPolicyStart, bytes32 reversibleBlocksMroot, uint32 qcClaimBlockNum, bytes32 qcClaimFinalityDigest, uint32 qcClaimTimestamp, uint32 timestamp, bytes32 baseDigest) claimed, bytes bits, bytes signature, bytes32[] policyKeys, (bytes policy, bytes bits, bytes signature) pending, (uint64 id, uint64 domain, address token, address recipient, uint64 amount, uint64 deadline, uint64 fee, bytes memo, uint64 recvSequence, bytes32 witness, bytes32[] actionSiblings, uint256 actionPath, bytes32 actionMroot, uint32 majorVersion, uint32 minorVersion, uint32 blockNum, uint32 timestamp, uint32 parentTimestamp, bytes32 finalityDigest, bytes32[] treeSiblings, uint256 treePath, bytes32 finalityMroot) p)',
 ]
 
 const p = await (await fetch(`${API}/proofs/w:${id}`)).json()   // 404 until the proof exists
@@ -767,7 +767,7 @@ if (p.track === 'light') {
   // the root is submitted in the same transaction: ~2.6M gas
   const s = p.hard.submitRoot
   await new Contract(p.hard.releaseTo, withdrawalsAbi, signer)
-    .submitAndRelease(s.finality, s.bits, s.signature, s.policyKeys, s.pending, p.hard.release)
+    .submitAndRelease(s.finality, s.claimed, s.bits, s.signature, s.policyKeys, s.pending, p.hard.release)
 }
 ```
 
